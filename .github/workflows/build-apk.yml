@@ -1,0 +1,1256 @@
+================================================================================
+مشروع تطبيق الأندرويد: MG Reg (يدعم أندرويد 6 وحتى أندرويد 16)
+طريقة الاستخدام على GitHub:
+1. افتح مستودعك Mg-Reg واضغط على Add file -> Create new file.
+2. انسخ "المسار" الموضح في عنوان كل قسم والصقه في خانة اسم الملف في GitHub (سيقوم بإنشاء المجلدات تلقائياً).
+3. انسخ الكود الموجود أسفل المسار والصقه في محتوى الملف ثم احفظ (Commit).
+================================================================================
+
+
+--------------------------------------------------------------------------------
+1. المسار: .github/workflows/build-apk.yml
+--------------------------------------------------------------------------------
+name: Build MG Reg APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Configure Android SDK environment
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
+
+      - name: Ensure Gradle Wrapper exists
+        run: |
+          if [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            gradle wrapper --gradle-version 8.9 --distribution-type bin
+          fi
+          chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MG-Reg-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+
+--------------------------------------------------------------------------------
+2. المسار: gradle/wrapper/gradle-wrapper.properties
+--------------------------------------------------------------------------------
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+
+
+--------------------------------------------------------------------------------
+3. المسار: gradlew
+--------------------------------------------------------------------------------
+#!/bin/sh
+exec gradle "$@"
+
+
+--------------------------------------------------------------------------------
+4. المسار: settings.gradle.kts
+--------------------------------------------------------------------------------
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "MG Reg"
+include(":app")
+
+
+--------------------------------------------------------------------------------
+5. المسار: build.gradle.kts
+--------------------------------------------------------------------------------
+plugins {
+    id("com.android.application") version "8.7.2" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+}
+
+
+--------------------------------------------------------------------------------
+6. المسار: gradle.properties
+--------------------------------------------------------------------------------
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+
+
+--------------------------------------------------------------------------------
+7. المسار: app/proguard-rules.pro
+--------------------------------------------------------------------------------
+# Add project specific ProGuard rules here.
+
+
+--------------------------------------------------------------------------------
+8. المسار: app/build.gradle.kts
+--------------------------------------------------------------------------------
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.mg.reg"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.mg.reg"
+        minSdk = 23
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        viewBinding = true
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+}
+
+
+--------------------------------------------------------------------------------
+9. المسار: app/src/main/AndroidManifest.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application
+        android:allowBackup="true"
+        android:label="MG Reg"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
+
+
+--------------------------------------------------------------------------------
+10. المسار: app/src/main/res/values/strings.xml
+--------------------------------------------------------------------------------
+<resources>
+    <string name="app_name">MG Reg</string>
+    <string name="tab_daily">الإدخال اليومي</string>
+    <string name="tab_summary">الرصيد والملخص</string>
+    <string name="op_type">نوع العملية</string>
+    <string name="from_party">من</string>
+    <string name="to_party">إلى</string>
+    <string name="amount">المبلغ</string>
+    <string name="op_date">تاريخ العملية</string>
+    <string name="sys_time">وقت التسجيل</string>
+    <string name="total_amount">المبلغ الإجمالي</string>
+    <string name="remaining_amount">المبلغ المتبقي</string>
+    <string name="withdrawn_amount">المبلغ المسحوب</string>
+    <string name="save_excel">حفظ Excel</string>
+    <string name="save_pdf">حفظ PDF</string>
+</resources>
+
+
+--------------------------------------------------------------------------------
+11. المسار: app/src/main/res/values/themes.xml
+--------------------------------------------------------------------------------
+<resources>
+    <style name="Theme.Material3.DayNight.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#1E3A8A</item>
+        <item name="colorSecondary">#0F766E</item>
+    </style>
+</resources>
+
+
+--------------------------------------------------------------------------------
+12. المسار: app/src/main/res/layout/activity_main.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#0F172A"
+        android:orientation="horizontal"
+        android:padding="6dp">
+
+        <Button
+            android:id="@+id/btnTabDaily"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:text="الإدخال اليومي" />
+
+        <Button
+            android:id="@+id/btnTabSummary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="الرصيد والملخص" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/fragmentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+</LinearLayout>
+
+
+--------------------------------------------------------------------------------
+13. المسار: app/src/main/res/layout/fragment_daily_entry.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnPrevMonth"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="السابق" />
+
+        <TextView
+            android:id="@+id/tvMonthYear"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="الشهر والسنة"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnNextMonth"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="التالي" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:scrollbars="horizontal">
+
+        <LinearLayout
+            android:id="@+id/daysColumnsContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvSelectedDayTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="اليوم: -"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnAddRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="+ صف جديد" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:scrollbars="horizontal|vertical">
+
+        <ScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent">
+
+            <TableLayout
+                android:id="@+id/dailyTable"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:stretchColumns="*" />
+        </ScrollView>
+    </HorizontalScrollView>
+
+</LinearLayout>
+
+
+--------------------------------------------------------------------------------
+14. المسار: app/src/main/res/layout/fragment_summary_export.xml
+--------------------------------------------------------------------------------
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etBudgetInput"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="أدخل المبلغ الإجمالي"
+            android:inputType="numberDecimal|numberSigned" />
+
+        <Button
+            android:id="@+id/btnSaveBudget"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="تثبيت" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvTotalAmount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="المبلغ الإجمالي: 0.0"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvRemainingAmount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="المبلغ المتبقي: 0.0"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvWithdrawnAmount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="المبلغ المسحوب: 0.0"
+        android:textSize="15sp" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:scrollbars="horizontal|vertical">
+
+        <ScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent">
+
+            <TableLayout
+                android:id="@+id/summaryTable"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:stretchColumns="*" />
+        </ScrollView>
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnExportExcel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text="حفظ Excel" />
+
+        <Button
+            android:id="@+id/btnExportPdf"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="حفظ PDF" />
+    </LinearLayout>
+
+</LinearLayout>
+
+
+--------------------------------------------------------------------------------
+15. المسار: app/src/main/java/com/mg/reg/models/Transaction.kt
+--------------------------------------------------------------------------------
+package com.mg.reg.models
+
+data class Transaction(
+    val id: Long,
+    val year: Int,
+    val month: Int,
+    val day: Int,
+    val rowIndex: Int,
+    val opType: String,
+    val fromParty: String,
+    val toParty: String,
+    val amount: Double,
+    val operationDate: String,
+    val recordedAt: String
+)
+
+
+--------------------------------------------------------------------------------
+16. المسار: app/src/main/java/com/mg/reg/data/LedgerRepository.kt
+--------------------------------------------------------------------------------
+package com.mg.reg.data
+
+import android.content.Context
+import com.mg.reg.models.Transaction
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+class LedgerRepository(context: Context) {
+
+    private val prefs = context.getSharedPreferences("mg_reg_prefs", Context.MODE_PRIVATE)
+
+    fun getDaysInMonth(year: Int, month: Int): Int {
+        val cal = Calendar.getInstance()
+        cal.set(Calendar.YEAR, year)
+        cal.set(Calendar.MONTH, month - 1)
+        return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+    }
+
+    fun getCurrentSystemTimestamp(): String {
+        val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        return sdf.format(Date())
+    }
+
+    fun getTotalBudget(year: Int, month: Int): Double {
+        return prefs.getFloat("budget_${year}_$month", 0f).toDouble()
+    }
+
+    fun setTotalBudget(year: Int, month: Int, amount: Double) {
+        prefs.edit().putFloat("budget_${year}_$month", amount.toFloat()).apply()
+    }
+
+    fun getAllTransactions(): MutableList<Transaction> {
+        val raw = prefs.getString("transactions_json", "[]") ?: "[]"
+        val arr = JSONArray(raw)
+        val list = mutableListOf<Transaction>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            list.add(
+                Transaction(
+                    id = obj.getLong("id"),
+                    year = obj.getInt("year"),
+                    month = obj.getInt("month"),
+                    day = obj.getInt("day"),
+                    rowIndex = obj.getInt("rowIndex"),
+                    opType = obj.optString("opType", ""),
+                    fromParty = obj.optString("fromParty", ""),
+                    toParty = obj.optString("toParty", ""),
+                    amount = obj.optDouble("amount", 0.0),
+                    operationDate = obj.optString("operationDate", ""),
+                    recordedAt = obj.optString("recordedAt", "")
+                )
+            )
+        }
+        return list
+    }
+
+    private fun saveAllTransactions(list: List<Transaction>) {
+        val arr = JSONArray()
+        for (t in list) {
+            val obj = JSONObject()
+            obj.put("id", t.id)
+            obj.put("year", t.year)
+            obj.put("month", t.month)
+            obj.put("day", t.day)
+            obj.put("rowIndex", t.rowIndex)
+            obj.put("opType", t.opType)
+            obj.put("fromParty", t.fromParty)
+            obj.put("toParty", t.toParty)
+            obj.put("amount", t.amount)
+            obj.put("operationDate", t.operationDate)
+            obj.put("recordedAt", t.recordedAt)
+            arr.put(obj)
+        }
+        prefs.edit().putString("transactions_json", arr.toString()).apply()
+    }
+
+    fun getTransactionsForDay(year: Int, month: Int, day: Int): List<Transaction> {
+        return getAllTransactions()
+            .filter { it.year == year && it.month == month && it.day == day }
+            .sortedBy { it.rowIndex }
+    }
+
+    fun getTransactionsForMonth(year: Int, month: Int): List<Transaction> {
+        return getAllTransactions()
+            .filter { it.year == year && it.month == month }
+            .sortedWith(compareBy({ it.day }, { it.rowIndex }))
+    }
+
+    fun upsertTransaction(tx: Transaction) {
+        val all = getAllTransactions()
+        val index = all.indexOfFirst { it.id == tx.id }
+        val finalTx = if (tx.recordedAt.isBlank()) {
+            tx.copy(recordedAt = getCurrentSystemTimestamp())
+        } else {
+            tx
+        }
+        if (index >= 0) {
+            all[index] = finalTx
+        } else {
+            all.add(finalTx)
+        }
+        saveAllTransactions(all)
+    }
+
+    fun deleteTransaction(id: Long) {
+        val all = getAllTransactions().filterNot { it.id == id }
+        saveAllTransactions(all)
+    }
+}
+
+
+--------------------------------------------------------------------------------
+17. المسار: app/src/main/java/com/mg/reg/utils/ExportHelper.kt
+--------------------------------------------------------------------------------
+package com.mg.reg.utils
+
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import com.mg.reg.models.Transaction
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStream
+
+object ExportHelper {
+
+    fun exportCsv(
+        context: Context,
+        fileName: String,
+        budget: Double,
+        remaining: Double,
+        withdrawn: Double,
+        transactions: List<Transaction>
+    ): String {
+        val sb = StringBuilder()
+        sb.append("\uFEFF")
+        sb.append("المبلغ الإجمالي,$budget\n")
+        sb.append("المبلغ المتبقي,$remaining\n")
+        sb.append("المبلغ المسحوب,$withdrawn\n\n")
+        sb.append("نوع العملية,من,إلى,المبلغ,تاريخ العملية,وقت التسجيل\n")
+
+        for (t in transactions) {
+            sb.append(
+                "\"${t.opType.replace("\"", "\"\"")}\"," +
+                    "\"${t.fromParty.replace("\"", "\"\"")}\"," +
+                    "\"${t.toParty.replace("\"", "\"\"")}\"," +
+                    "${t.amount}," +
+                    "\"${t.operationDate.replace("\"", "\"\"")}\"," +
+                    "\"${t.recordedAt.replace("\"", "\"\"")}\"\n"
+            )
+        }
+
+        val bytes = sb.toString().toByteArray(Charsets.UTF_8)
+        return writeToDownloads(context, "$fileName.csv", "text/csv", bytes)
+    }
+
+    fun exportPdf(
+        context: Context,
+        fileName: String,
+        budget: Double,
+        remaining: Double,
+        withdrawn: Double,
+        transactions: List<Transaction>
+    ): String {
+        val pdfDocument = PdfDocument()
+        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
+        val page = pdfDocument.startPage(pageInfo)
+        val canvas: Canvas = page.canvas
+
+        val titlePaint = Paint().apply {
+            textSize = 16f
+            isFakeBoldText = true
+        }
+        val bodyPaint = Paint().apply {
+            textSize = 11f
+        }
+
+        var y = 40f
+        canvas.drawText("MG Reg - Financial Summary", 30f, y, titlePaint)
+        y += 28f
+        canvas.drawText("Total Budget: $budget", 30f, y, bodyPaint)
+        y += 18f
+        canvas.drawText("Remaining Balance: $remaining", 30f, y, bodyPaint)
+        y += 18f
+        canvas.drawText("Withdrawn Amount: $withdrawn", 30f, y, bodyPaint)
+        y += 28f
+
+        for (t in transactions) {
+            if (y > 800f) break
+            val line = "${t.opType} | From: ${t.fromParty} | To: ${t.toParty} | Amt: ${t.amount} | Date: ${t.operationDate}"
+            canvas.drawText(line, 30f, y, bodyPaint)
+            y += 18f
+        }
+
+        pdfDocument.finishPage(page)
+
+        val out = java.io.ByteArrayOutputStream()
+        pdfDocument.writeTo(out)
+        pdfDocument.close()
+
+        return writeToDownloads(context, "$fileName.pdf", "application/pdf", out.toByteArray())
+    }
+
+    private fun writeToDownloads(
+        context: Context,
+        displayName: String,
+        mimeType: String,
+        data: ByteArray
+    ): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+                put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("Cannot create download entry")
+            resolver.openOutputStream(uri)?.use { stream: OutputStream ->
+                stream.write(data)
+            }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            "Downloads/$displayName"
+        } else {
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            if (!dir.exists()) dir.mkdirs()
+            val file = File(dir, displayName)
+            FileOutputStream(file).use { it.write(data) }
+            file.absolutePath
+        }
+    }
+}
+
+
+--------------------------------------------------------------------------------
+18. المسار: app/src/main/java/com/mg/reg/ui/DailyEntryFragment.kt
+--------------------------------------------------------------------------------
+package com.mg.reg.ui
+
+import android.app.AlertDialog
+import android.graphics.Color
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TableLayout
+import android.widget.TableRow
+import android.widget.TextView
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import com.mg.reg.R
+import com.mg.reg.data.LedgerRepository
+import com.mg.reg.models.Transaction
+import java.util.Calendar
+
+class DailyEntryFragment : Fragment() {
+
+    private lateinit var repo: LedgerRepository
+    private lateinit var tvMonthYear: TextView
+    private lateinit var tvSelectedDayTitle: TextView
+    private lateinit var daysContainer: LinearLayout
+    private lateinit var dailyTable: TableLayout
+
+    private var currentYear = 0
+    private var currentMonth = 0
+    private var selectedDay = 1
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return inflater.inflate(R.layout.fragment_daily_entry, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        repo = LedgerRepository(requireContext())
+
+        tvMonthYear = view.findViewById(R.id.tvMonthYear)
+        tvSelectedDayTitle = view.findViewById(R.id.tvSelectedDayTitle)
+        daysContainer = view.findViewById(R.id.daysColumnsContainer)
+        dailyTable = view.findViewById(R.id.dailyTable)
+
+        val now = Calendar.getInstance()
+        currentYear = now.get(Calendar.YEAR)
+        currentMonth = now.get(Calendar.MONTH) + 1
+        selectedDay = now.get(Calendar.DAY_OF_MONTH)
+
+        view.findViewById<Button>(R.id.btnPrevMonth).setOnClickListener {
+            if (currentMonth == 1) {
+                currentMonth = 12
+                currentYear--
+            } else {
+                currentMonth--
+            }
+            clampDayAndRefresh()
+        }
+
+        view.findViewById<Button>(R.id.btnNextMonth).setOnClickListener {
+            if (currentMonth == 12) {
+                currentMonth = 1
+                currentYear++
+            } else {
+                currentMonth++
+            }
+            clampDayAndRefresh()
+        }
+
+        view.findViewById<Button>(R.id.btnAddRow).setOnClickListener {
+            val existing = repo.getTransactionsForDay(currentYear, currentMonth, selectedDay)
+            val nextRowIndex = (existing.maxOfOrNull { it.rowIndex } ?: 0) + 1
+            openTransactionDialog(rowIndex = nextRowIndex, existing = null)
+        }
+
+        refreshAll()
+    }
+
+    private fun clampDayAndRefresh() {
+        val maxDay = repo.getDaysInMonth(currentYear, currentMonth)
+        if (selectedDay > maxDay) selectedDay = maxDay
+        refreshAll()
+    }
+
+    private fun refreshAll() {
+        val maxDay = repo.getDaysInMonth(currentYear, currentMonth)
+        tvMonthYear.text = "الشهر: $currentMonth / $currentYear ($maxDay يوم)"
+        buildDayColumns(maxDay)
+        renderDayTable()
+    }
+
+    private fun buildDayColumns(maxDay: Int) {
+        daysContainer.removeAllViews()
+        for (day in 1..maxDay) {
+            val btn = Button(requireContext()).apply {
+                text = day.toString()
+                minWidth = 110
+                setPadding(16, 8, 16, 8)
+                if (day == selectedDay) {
+                    setBackgroundColor(Color.parseColor("#1E3A8A"))
+                    setTextColor(Color.WHITE)
+                } else {
+                    setBackgroundColor(Color.parseColor("#E2E8F0"))
+                    setTextColor(Color.BLACK)
+                }
+                setOnClickListener {
+                    selectedDay = day
+                    refreshAll()
+                }
+            }
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = 8
+            }
+            daysContainer.addView(btn, params)
+        }
+    }
+
+    private fun renderDayTable() {
+        tvSelectedDayTitle.text = "اليوم المختار: $selectedDay / $currentMonth / $currentYear"
+        dailyTable.removeAllViews()
+
+        val headers = listOf(
+            "م",
+            "نوع العملية",
+            "من",
+            "إلى",
+            "المبلغ",
+            "تاريخ العملية",
+            "وقت التسجيل الآلي"
+        )
+
+        val headerRow = TableRow(requireContext()).apply {
+            setBackgroundColor(Color.parseColor("#1E293B"))
+        }
+        headers.forEach { title ->
+            headerRow.addView(makeCell(title, isHeader = true, textColor = Color.WHITE))
+        }
+        dailyTable.addView(headerRow)
+
+        val dayItems = repo.getTransactionsForDay(currentYear, currentMonth, selectedDay)
+        val rowsToShow = if (dayItems.isEmpty()) {
+            (1..4).map { idx ->
+                Transaction(
+                    id = 0L,
+                    year = currentYear,
+                    month = currentMonth,
+                    day = selectedDay,
+                    rowIndex = idx,
+                    opType = "",
+                    fromParty = "",
+                    toParty = "",
+                    amount = 0.0,
+                    operationDate = "$selectedDay/$currentMonth/$currentYear",
+                    recordedAt = ""
+                )
+            }
+        } else {
+            dayItems
+        }
+
+        rowsToShow.forEach { tx ->
+            val row = TableRow(requireContext()).apply {
+                setBackgroundColor(
+                    if (tx.rowIndex % 2 == 0) Color.parseColor("#F8FAFC") else Color.WHITE
+                )
+                setOnClickListener {
+                    openTransactionDialog(
+                        rowIndex = tx.rowIndex,
+                        existing = if (tx.id == 0L) null else tx
+                    )
+                }
+            }
+
+            row.addView(makeCell(tx.rowIndex.toString()))
+            row.addView(makeCell(tx.opType.ifBlank { "اضغط للإدخال" }))
+            row.addView(makeCell(tx.fromParty))
+            row.addView(makeCell(tx.toParty))
+            row.addView(
+                makeCell(
+                    if (tx.id == 0L && tx.amount == 0.0) "" else tx.amount.toString()
+                )
+            )
+            row.addView(makeCell(tx.operationDate))
+            row.addView(makeCell(tx.recordedAt))
+
+            dailyTable.addView(row)
+        }
+    }
+
+    private fun makeCell(
+        text: String,
+        isHeader: Boolean = false,
+        textColor: Int = Color.BLACK
+    ): TextView {
+        return TextView(requireContext()).apply {
+            this.text = text
+            this.textColor = textColor
+            textSize = if (isHeader) 14f else 13f
+            if (isHeader) {
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+            gravity = Gravity.CENTER
+            minWidth = 150
+            setPadding(14, 14, 14, 14)
+        }
+    }
+
+    private fun openTransactionDialog(rowIndex: Int, existing: Transaction?) {
+        val dialogView = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 24, 32, 16)
+        }
+
+        val etType = EditText(requireContext()).apply {
+            hint = "نوع العملية"
+            setText(existing?.opType ?: "")
+        }
+        val etFrom = EditText(requireContext()).apply {
+            hint = "من"
+            setText(existing?.fromParty ?: "")
+        }
+        val etTo = EditText(requireContext()).apply {
+            hint = "إلى"
+            setText(existing?.toParty ?: "")
+        }
+        val etAmount = EditText(requireContext()).apply {
+            hint = "المبلغ (مثال: -150 أو 500)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+                android.text.InputType.TYPE_NUMBER_FLAG_SIGNED or
+                android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(if (existing != null) existing.amount.toString() else "")
+        }
+        val etOpDate = EditText(requireContext()).apply {
+            hint = "تاريخ العملية (يدوي)"
+            setText(existing?.operationDate ?: "$selectedDay/$currentMonth/$currentYear")
+        }
+
+        dialogView.addView(etType)
+        dialogView.addView(etFrom)
+        dialogView.addView(etTo)
+        dialogView.addView(etAmount)
+        dialogView.addView(etOpDate)
+
+        val builder = AlertDialog.Builder(requireContext())
+            .setTitle("صف رقم $rowIndex — يوم $selectedDay/$currentMonth")
+            .setView(dialogView)
+            .setPositiveButton("حفظ") { _, _ ->
+                val amountVal = etAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
+                val tx = Transaction(
+                    id = existing?.id ?: System.currentTimeMillis(),
+                    year = currentYear,
+                    month = currentMonth,
+                    day = selectedDay,
+                    rowIndex = rowIndex,
+                    opType = etType.text.toString().trim(),
+                    fromParty = etFrom.text.toString().trim(),
+                    toParty = etTo.text.toString().trim(),
+                    amount = amountVal,
+                    operationDate = etOpDate.text.toString().trim(),
+                    recordedAt = existing?.recordedAt ?: repo.getCurrentSystemTimestamp()
+                )
+                repo.upsertTransaction(tx)
+                renderDayTable()
+                Toast.makeText(requireContext(), "تم حفظ العملية", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("إلغاء", null)
+
+        if (existing != null) {
+            builder.setNeutralButton("حذف") { _, _ ->
+                repo.deleteTransaction(existing.id)
+                renderDayTable()
+            }
+        }
+
+        builder.show()
+    }
+}
+
+
+--------------------------------------------------------------------------------
+19. المسار: app/src/main/java/com/mg/reg/ui/SummaryExportFragment.kt
+--------------------------------------------------------------------------------
+package com.mg.reg.ui
+
+import android.graphics.Color
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TableLayout
+import android.widget.TableRow
+import android.widget.TextView
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import com.mg.reg.R
+import com.mg.reg.data.LedgerRepository
+import com.mg.reg.utils.ExportHelper
+import java.util.Calendar
+import kotlin.math.abs
+
+class SummaryExportFragment : Fragment() {
+
+    private lateinit var repo: LedgerRepository
+    private lateinit var etBudget: EditText
+    private lateinit var tvTotal: TextView
+    private lateinit var tvRemaining: TextView
+    private lateinit var tvWithdrawn: TextView
+    private lateinit var summaryTable: TableLayout
+
+    private var currentYear = 0
+    private var currentMonth = 0
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return inflater.inflate(R.layout.fragment_summary_export, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        repo = LedgerRepository(requireContext())
+
+        val now = Calendar.getInstance()
+        currentYear = now.get(Calendar.YEAR)
+        currentMonth = now.get(Calendar.MONTH) + 1
+
+        etBudget = view.findViewById(R.id.etBudgetInput)
+        tvTotal = view.findViewById(R.id.tvTotalAmount)
+        tvRemaining = view.findViewById(R.id.tvRemainingAmount)
+        tvWithdrawn = view.findViewById(R.id.tvWithdrawnAmount)
+        summaryTable = view.findViewById(R.id.summaryTable)
+
+        view.findViewById<Button>(R.id.btnSaveBudget).setOnClickListener {
+            val valBudget = etBudget.text.toString().trim().toDoubleOrNull() ?: 0.0
+            repo.setTotalBudget(currentYear, currentMonth, valBudget)
+            refreshSummary()
+        }
+
+        view.findViewById<Button>(R.id.btnExportExcel).setOnClickListener {
+            val (budget, remaining, withdrawn) = computeTotals()
+            val txs = repo.getTransactionsForMonth(currentYear, currentMonth)
+            val path = ExportHelper.exportCsv(
+                requireContext(),
+                "MG_Reg_${currentYear}_${currentMonth}",
+                budget,
+                remaining,
+                withdrawn,
+                txs
+            )
+            Toast.makeText(requireContext(), "تم الحفظ: $path", Toast.LENGTH_LONG).show()
+        }
+
+        view.findViewById<Button>(R.id.btnExportPdf).setOnClickListener {
+            val (budget, remaining, withdrawn) = computeTotals()
+            val txs = repo.getTransactionsForMonth(currentYear, currentMonth)
+            val path = ExportHelper.exportPdf(
+                requireContext(),
+                "MG_Reg_${currentYear}_${currentMonth}",
+                budget,
+                remaining,
+                withdrawn,
+                txs
+            )
+            Toast.makeText(requireContext(), "تم الحفظ: $path", Toast.LENGTH_LONG).show()
+        }
+
+        refreshSummary()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshSummary()
+    }
+
+    private fun computeTotals(): Triple<Double, Double, Double> {
+        val budget = repo.getTotalBudget(currentYear, currentMonth)
+        val txs = repo.getTransactionsForMonth(currentYear, currentMonth)
+        val netChange = txs.sumOf { it.amount }
+        val withdrawn = txs.filter { it.amount < 0.0 }.sumOf { abs(it.amount) }
+        val remaining = budget + netChange
+        return Triple(budget, remaining, withdrawn)
+    }
+
+    private fun refreshSummary() {
+        val (budget, remaining, withdrawn) = computeTotals()
+        if (etBudget.text.isEmpty() && budget != 0.0) {
+            etBudget.setText(budget.toString())
+        }
+
+        tvTotal.text = "المبلغ الإجمالي: $budget"
+        tvRemaining.text = "المبلغ المتبقي: $remaining"
+        tvRemaining.setTextColor(
+            if (remaining < 0.0) Color.parseColor("#DC2626") else Color.parseColor("#15803D")
+        )
+        tvWithdrawn.text = "المبلغ المسحوب: $withdrawn"
+
+        renderSummaryTable()
+    }
+
+    private fun renderSummaryTable() {
+        summaryTable.removeAllViews()
+        val headers = listOf(
+            "نوع العملية",
+            "من",
+            "إلى",
+            "المبلغ",
+            "تاريخ العملية",
+            "وقت التسجيل"
+        )
+        val headerRow = TableRow(requireContext()).apply {
+            setBackgroundColor(Color.parseColor("#1E293B"))
+        }
+        headers.forEach { title ->
+            headerRow.addView(
+                TextView(requireContext()).apply {
+                    text = title
+                    setTextColor(Color.WHITE)
+                    textSize = 14f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    minWidth = 150
+                    setPadding(12, 12, 12, 12)
+                }
+            )
+        }
+        summaryTable.addView(headerRow)
+
+        val txs = repo.getTransactionsForMonth(currentYear, currentMonth)
+        txs.forEach { tx ->
+            val row = TableRow(requireContext())
+            listOf(
+                tx.opType,
+                tx.fromParty,
+                tx.toParty,
+                tx.amount.toString(),
+                tx.operationDate,
+                tx.recordedAt
+            ).forEach { cellText ->
+                row.addView(
+                    TextView(requireContext()).apply {
+                        text = cellText
+                        setTextColor(Color.BLACK)
+                        textSize = 13f
+                        gravity = Gravity.CENTER
+                        minWidth = 150
+                        setPadding(12, 12, 12, 12)
+                    }
+                )
+            }
+            summaryTable.addView(row)
+        }
+    }
+}
+
+
+--------------------------------------------------------------------------------
+20. المسار: app/src/main/java/com/mg/reg/MainActivity.kt
+--------------------------------------------------------------------------------
+package com.mg.reg
+
+import android.os.Bundle
+import android.widget.Button
+import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
+import com.mg.reg.ui.DailyEntryFragment
+import com.mg.reg.ui.SummaryExportFragment
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val btnDaily = findViewById<Button>(R.id.btnTabDaily)
+        val btnSummary = findViewById<Button>(R.id.btnTabSummary)
+
+        btnDaily.setOnClickListener { openFragment(DailyEntryFragment()) }
+        btnSummary.setOnClickListener { openFragment(SummaryExportFragment()) }
+
+        if (savedInstanceState == null) {
+            openFragment(DailyEntryFragment())
+        }
+    }
+
+    private fun openFragment(fragment: Fragment) {
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragmentContainer, fragment)
+            .commit()
+    }
+}
