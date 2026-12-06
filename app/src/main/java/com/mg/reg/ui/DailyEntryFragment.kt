@@ -204,7 +204,7 @@ class DailyEntryFragment : Fragment() {
     ): TextView {
         return TextView(requireContext()).apply {
             this.text = text
-            this.textColor = textColor
+            setTextColor(textColor)
             textSize = if (isHeader) 14f else 13f
             if (isHeader) {
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
