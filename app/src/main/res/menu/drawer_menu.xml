@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_daily"
+            android:title="1. الإدخال اليومي (الجدول الشهري)" />
+        <item
+            android:id="@+id/nav_budgets"
+            android:title="2. المبالغ المخصصة والمصروفات" />
+        <item
+            android:id="@+id/nav_debts_owed_to_me"
+            android:title="3. الديون (أشخاص قمت بتديينهم)" />
+        <item
+            android:id="@+id/nav_debts_i_owe"
+            android:title="4. الالتزامات (أشخاص أنا مدين لهم)" />
+    </group>
+
+    <item android:title="الإعدادات والبيانات">
+        <menu>
+            <item
+                android:id="@+id/nav_settings"
+                android:title="الضبط والسمات" />
+            <item
+                android:id="@+id/nav_backup"
+                android:title="حفظ نسخة احتياطية للسجلات" />
+            <item
+                android:id="@+id/nav_restore"
+                android:title="استعادة السجلات عبر الرفع" />
+            <item
+                android:id="@+id/nav_about"
+                android:title="حول التطبيق (MG)" />
+        </menu>
+    </item>
+</menu>
