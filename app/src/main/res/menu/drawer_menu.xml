@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_home"
+            android:title="الواجهة الرئيسية" />
+        <item
+            android:id="@+id/nav_daily"
+            android:title="1. الإدخال اليومي" />
+        <item
+            android:id="@+id/nav_budgets"
+            android:title="2. المبالغ المخصصة" />
+        <item
+            android:id="@+id/nav_expenses"
+            android:title="3. المصروفات" />
+        <item
+            android:id="@+id/nav_debts"
+            android:title="4. الديون والالتزامات" />
+    </group>
+
+    <item android:title="السحابة والضبط">
+        <menu>
+            <item
+                android:id="@+id/nav_google_sync"
+                android:title="المزامنة السحابية (Google Drive)" />
+            <item
+                android:id="@+id/nav_settings"
+                android:title="الضبط والألوان وقفل التطبيق" />
+            <item
+                android:id="@+id/nav_backup"
+                android:title="حفظ نسخة احتياطية محلية" />
+            <item
+                android:id="@+id/nav_restore"
+                android:title="استعادة السجلات من ملف" />
+            <item
+                android:id="@+id/nav_about"
+                android:title="حول التطبيق (MG)" />
+        </menu>
+    </item>
+</menu>

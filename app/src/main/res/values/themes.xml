@@ -1,0 +1,18 @@
+<resources>
+    <style name="Theme.MGReg" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#163A5F</item>
+        <item name="colorSecondary">#1E8E6E</item>
+        <item name="alertDialogTheme">@style/Theme.MGReg.Dialog</item>
+    </style>
+
+    <style name="Theme.MGReg.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="buttonBarPositiveButtonStyle">@style/DialogButtonStyle</item>
+        <item name="buttonBarNegativeButtonStyle">@style/DialogButtonStyle</item>
+        <item name="buttonBarNeutralButtonStyle">@style/DialogButtonStyle</item>
+    </style>
+
+    <style name="DialogButtonStyle" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/dialog_button_text</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>
