@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.MGReg" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#163A5F</item>
+        <item name="colorSecondary">#1E8E6E</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#FFFFFF</item>
+    </style>
+</resources>
