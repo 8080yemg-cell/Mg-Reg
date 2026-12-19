@@ -1,6 +1,8 @@
 package com.mg.reg.ui
 
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -10,6 +12,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -22,6 +25,7 @@ import com.mg.reg.R
 import com.mg.reg.data.LedgerRepository
 import com.mg.reg.models.Transaction
 import com.mg.reg.utils.ExportHelper
+import com.mg.reg.utils.TaskReminderScheduler
 import java.util.Calendar
 import java.util.Locale
 
@@ -65,7 +69,12 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         view.findViewById<Button>(R.id.btnPrevMonth).apply {
             setBackgroundColor(accent)
             setOnClickListener {
-                if (currentMonth == 1) { currentMonth = 12; currentYear-- } else currentMonth--
+                if (currentMonth == 1) {
+                    currentMonth = 12
+                    currentYear--
+                } else {
+                    currentMonth--
+                }
                 clampDayAndRefresh()
             }
         }
@@ -73,15 +82,23 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         view.findViewById<Button>(R.id.btnNextMonth).apply {
             setBackgroundColor(accent)
             setOnClickListener {
-                if (currentMonth == 12) { currentMonth = 1; currentYear++ } else currentMonth++
+                if (currentMonth == 12) {
+                    currentMonth = 1
+                    currentYear++
+                } else {
+                    currentMonth++
+                }
                 clampDayAndRefresh()
             }
         }
 
-        view.findViewById<Button>(R.id.btnAddRow).setOnClickListener {
-            val existing = repo.getTransactionsForDay(currentYear, currentMonth, selectedDay)
-            val nextRowIndex = (existing.maxOfOrNull { it.rowIndex } ?: 0) + 1
-            openTransactionDialog(rowIndex = nextRowIndex, existing = null)
+        view.findViewById<Button>(R.id.btnAddRow).apply {
+            text = "+ مهمة جديدة"
+            setOnClickListener {
+                val existing = repo.getTransactionsForDay(currentYear, currentMonth, selectedDay)
+                val nextRowIndex = (existing.maxOfOrNull { it.rowIndex } ?: 0) + 1
+                openTaskDialog(rowIndex = nextRowIndex, existing = null)
+            }
         }
 
         view.findViewById<Button>(R.id.btnDailyExportExcel).apply {
@@ -125,7 +142,10 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         val maxDay = repo.getDaysInMonth(currentYear, currentMonth)
         val monthName = repo.getArabicMonthName(currentMonth)
         tvMonthYear.text = String.format(Locale.US, "%s %d (%d يوم)", monthName, currentYear, maxDay)
-        val isLight = repo.getThemeMode() == 1 || (repo.getThemeMode() == 0 && (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_NO)
+        val isLight = repo.getThemeMode() == 1 ||
+            (repo.getThemeMode() == 0 &&
+                (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_NO)
         val fg = if (isLight) Color.parseColor("#0F172A") else Color.WHITE
         tvMonthYear.setTextColor(fg)
         tvSelectedDayTitle.setTextColor(fg)
@@ -177,14 +197,18 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         dailyTable.removeAllViews()
 
         val dayItems = repo.getTransactionsForDay(currentYear, currentMonth, selectedDay)
+        val showTimeCol = dayItems.any { !it.isAllDay || it.startTime.isNotBlank() || it.endTime.isNotBlank() }
+        val showAmountCol = dayItems.any { it.amount != 0.0 }
         val showFromCol = dayItems.any { it.fromParty.isNotBlank() }
         val showToCol = dayItems.any { it.toParty.isNotBlank() }
 
-        val headers = mutableListOf("م", "اسم العملية", "المبلغ")
+        val headers = mutableListOf("م", "المهمة")
+        if (showTimeCol) headers.add("الوقت")
+        if (showAmountCol) headers.add("المبلغ")
         if (showFromCol) headers.add("من")
         if (showToCol) headers.add("إلى")
-        headers.add("تاريخ العملية")
-        headers.add("وقت التسجيل")
+        headers.add("التاريخ")
+        headers.add("التنبيهات")
 
         val headerRow = TableRow(requireContext()).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -208,28 +232,51 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setBackgroundColor(if (tx.rowIndex % 2 == 0) Color.parseColor("#162436") else Color.parseColor("#0F172A"))
                 setOnClickListener {
-                    openTransactionDialog(tx.rowIndex, if (tx.id == 0L) null else tx)
+                    openTaskDialog(tx.rowIndex, if (tx.id == 0L) null else tx)
                 }
                 setOnLongClickListener {
                     if (tx.id != 0L) {
-                        openTransactionDialog(tx.rowIndex, tx)
+                        openRenameTaskDialog(tx)
                     }
                     true
                 }
             }
+
             val displayTitle = if (tx.id == 0L && tx.amount == 0.0 && tx.opType.isBlank()) {
-                "اضغط للإدخال"
+                "اضغط لإضافة مهمة"
             } else {
                 tx.opType.ifBlank { String.format(Locale.US, "%d", tx.rowIndex) }
             }
+
+            val timeLabel = when {
+                tx.isAllDay && tx.startTime.isBlank() -> "طوال اليوم"
+                tx.endTime.isNotBlank() -> "${tx.startTime} - ${tx.endTime}"
+                else -> tx.startTime
+            }
+
+            val remindersSummary = if (tx.id == 0L) "" else formatRemindersSummary(tx.reminderOffsetsMinutes)
+
             row.addView(makeCell(String.format(Locale.US, "%d", tx.rowIndex)))
             row.addView(makeCell(displayTitle))
-            row.addView(makeCell(if (tx.id == 0L && tx.amount == 0.0) "" else repo.formatNumber(tx.amount)))
+            if (showTimeCol) row.addView(makeCell(timeLabel))
+            if (showAmountCol) row.addView(makeCell(if (tx.amount == 0.0) "" else repo.formatNumber(tx.amount)))
             if (showFromCol) row.addView(makeCell(tx.fromParty))
             if (showToCol) row.addView(makeCell(tx.toParty))
             row.addView(makeCell(tx.operationDate))
-            row.addView(makeCell(tx.recordedAt))
+            row.addView(makeCell(remindersSummary))
             dailyTable.addView(row)
+        }
+    }
+
+    private fun formatRemindersSummary(offsetsCsv: String): String {
+        val offsets = TaskReminderScheduler.parseOffsets(offsetsCsv)
+        return offsets.joinToString("، ") { m ->
+            when {
+                m == 1440 -> "قبل بيوم"
+                m >= 60 && m % 60 == 0 -> "قبل ${m / 60}س"
+                m > 0 -> "قبل ${m}د"
+                else -> "في الموعد"
+            }
         }
     }
 
@@ -245,32 +292,178 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         }
     }
 
-    private fun openTransactionDialog(rowIndex: Int, existing: Transaction?) {
-        val defaultDate = repo.formatDateDMY(currentYear, currentMonth, selectedDay)
+    private fun openRenameTaskDialog(tx: Transaction) {
+        val etTitle = EditText(requireContext()).apply {
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+            hint = "اسم المهمة الجديد"
+            setText(tx.opType)
+            setSelection(tx.opType.length)
+        }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("تعديل اسم المهمة")
+            .setView(etTitle)
+            .setPositiveButton("حفظ") { _, _ ->
+                val newTitle = etTitle.text.toString().trim()
+                if (newTitle.isNotEmpty() && newTitle != tx.opType) {
+                    val nowStamp = repo.getCurrentSystemTimestamp()
+                    val logLine = "• تعديل الاسم ($nowStamp): [${tx.opType}] ← [$newTitle]"
+                    val updatedHistory = if (tx.editHistory.isBlank()) logLine else "${tx.editHistory}\n$logLine"
+                    val updated = tx.copy(opType = newTitle, editHistory = updatedHistory)
+                    repo.upsertTransaction(updated)
+                    TaskReminderScheduler.scheduleForTask(requireContext(), updated)
+                    renderDayTable()
+                    Toast.makeText(requireContext(), "تم تعديل اسم المهمة", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNeutralButton("تعديل كامل") { _, _ ->
+                openTaskDialog(tx.rowIndex, tx)
+            }
+            .setNegativeButton("إلغاء", null)
+            .create().apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
+                    getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.WHITE)
+                    getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
+                }
+                show()
+            }
+    }
+
+    private fun openTaskDialog(rowIndex: Int, existing: Transaction?) {
+        var targetYear = existing?.year ?: currentYear
+        var targetMonth = existing?.month ?: currentMonth
+        var targetDay = existing?.day ?: selectedDay
+
+        val defaultDate = repo.formatDateDMY(targetYear, targetMonth, targetDay)
+
         val dialogView = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 16)
         }
 
-        val etType = EditText(requireContext()).apply {
+        val etTitle = EditText(requireContext()).apply {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
-            hint = "اسم / نوع العملية (اختياري - يرقّم تلقائياً)"
+            hint = "عنوان المهمة (اختياري - يرقّم تلقائياً)"
             setText(existing?.opType ?: "")
         }
+
+        val cbAllDay = CheckBox(requireContext()).apply {
+            text = "دخول اليوم / طوال اليوم (بدون وقت محدد)"
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            isChecked = existing?.isAllDay ?: true
+        }
+
+        val timeRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 6, 0, 6)
+        }
+
+        val btnStartTime = Button(requireContext()).apply {
+            text = existing?.startTime?.ifBlank { "من (اختياري)" } ?: "من (اختياري)"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = 6
+            }
+        }
+
+        val btnEndTime = Button(requireContext()).apply {
+            text = existing?.endTime?.ifBlank { "إلى (اختياري)" } ?: "إلى (اختياري)"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = 6
+            }
+        }
+
+        var selectedStartTime = existing?.startTime ?: ""
+        var selectedEndTime = existing?.endTime ?: ""
+
+        fun pickTime(initial: String, onPicked: (String) -> Unit) {
+            val parts = initial.split(":")
+            val h = parts.getOrNull(0)?.toIntOrNull() ?: 9
+            val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            TimePickerDialog(requireContext(), { _, hourOfDay, minute ->
+                onPicked(String.format(Locale.US, "%02d:%02d", hourOfDay, minute))
+            }, h, m, true).show()
+        }
+
+        btnStartTime.setOnClickListener {
+            cbAllDay.isChecked = false
+            pickTime(selectedStartTime) { picked ->
+                selectedStartTime = picked
+                btnStartTime.text = "من: $picked"
+            }
+        }
+
+        btnEndTime.setOnClickListener {
+            cbAllDay.isChecked = false
+            pickTime(selectedEndTime) { picked ->
+                selectedEndTime = picked
+                btnEndTime.text = "إلى: $picked"
+            }
+        }
+
+        timeRow.addView(btnStartTime)
+        timeRow.addView(btnEndTime)
+
         val etAmount = EditText(requireContext()).apply {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
-            hint = "المبلغ"
+            hint = "المبلغ (اختياري)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(if (existing != null && existing.amount != 0.0) repo.formatNumber(existing.amount) else "")
         }
-        val etOpDate = EditText(requireContext()).apply {
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.LTGRAY)
-            hint = "تاريخ العملية (DD / MM / YYYY)"
-            setText(existing?.operationDate?.ifBlank { defaultDate } ?: defaultDate)
+
+        val btnDatePicker = Button(requireContext()).apply {
+            text = "التاريخ: ${existing?.operationDate?.ifBlank { defaultDate } ?: defaultDate}"
+            setOnClickListener {
+                DatePickerDialog(requireContext(), { _, y, m, d ->
+                    targetYear = y
+                    targetMonth = m + 1
+                    targetDay = d
+                    text = "التاريخ: ${repo.formatDateDMY(targetYear, targetMonth, targetDay)}"
+                }, targetYear, targetMonth - 1, targetDay).show()
+            }
         }
+
+        // التذكيرات المتعددة (افتراضي: قبل بيوم 1440 دقيقة)
+        val reminderOffsets = TaskReminderScheduler.parseOffsets(
+            existing?.reminderOffsetsMinutes ?: "1440"
+        ).toMutableList()
+
+        val tvReminders = TextView(requireContext()).apply {
+            setTextColor(Color.parseColor("#93C5FD"))
+            textSize = 13f
+            setPadding(0, 8, 0, 4)
+            text = "التنبيهات: ${formatRemindersSummary(reminderOffsets.joinToString(","))}"
+        }
+
+        val btnAddReminder = Button(requireContext()).apply {
+            text = "+ إضافة تذكير مخصص"
+            setOnClickListener {
+                val labels = arrayOf(
+                    "قبل الموعد بيوم (1440 د)",
+                    "قبل 3 ساعات (180 د)",
+                    "قبل ساعة (60 د)",
+                    "قبل 15 دقيقة (15 د)",
+                    "في وقت المهمة (0 د)"
+                )
+                val values = intArrayOf(1440, 180, 60, 15, 0)
+                AlertDialog.Builder(requireContext())
+                    .setTitle("اختر وقت التذكير")
+                    .setItems(labels) { _, which ->
+                        val v = values[which]
+                        if (!reminderOffsets.contains(v)) {
+                            reminderOffsets.add(v)
+                            tvReminders.text = "التنبيهات: ${formatRemindersSummary(reminderOffsets.joinToString(","))}"
+                        }
+                    }
+                    .setNegativeButton("إلغاء", null)
+                    .show()
+            }
+        }
+
         val etFrom = EditText(requireContext()).apply {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
@@ -284,9 +477,13 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
             setText(existing?.toParty ?: "")
         }
 
-        dialogView.addView(etType)
+        dialogView.addView(etTitle)
+        dialogView.addView(cbAllDay)
+        dialogView.addView(timeRow)
         dialogView.addView(etAmount)
-        dialogView.addView(etOpDate)
+        dialogView.addView(btnDatePicker)
+        dialogView.addView(tvReminders)
+        dialogView.addView(btnAddReminder)
         dialogView.addView(etFrom)
         dialogView.addView(etTo)
 
@@ -300,16 +497,20 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         }
 
         val builder = AlertDialog.Builder(requireContext())
-            .setTitle(String.format(Locale.US, "عملية رقم %d — %s", rowIndex, defaultDate))
+            .setTitle(String.format(Locale.US, "مهمة رقم %d — %s", rowIndex, defaultDate))
             .setView(dialogView)
             .setPositiveButton("حفظ") { _, _ ->
-                val rawType = etType.text.toString().trim()
-                val newType = if (rawType.isBlank()) String.format(Locale.US, "%d", rowIndex) else rawType
+                val rawTitle = etTitle.text.toString().trim()
+                val newTitle = if (rawTitle.isBlank()) String.format(Locale.US, "%d", rowIndex) else rawTitle
                 val amountVal = etAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
                 val nowStamp = repo.getCurrentSystemTimestamp()
+                val finalDate = repo.formatDateDMY(targetYear, targetMonth, targetDay)
+
+                val allDay = cbAllDay.isChecked || (selectedStartTime.isBlank() && selectedEndTime.isBlank())
+                val offsetsCsv = reminderOffsets.distinct().joinToString(",").ifBlank { "1440" }
 
                 val updatedHistory = if (existing != null) {
-                    val logLine = "• تعديل ($nowStamp): [${existing.opType}: ${repo.formatNumber(existing.amount)}] ← [$newType: ${repo.formatNumber(amountVal)}]"
+                    val logLine = "• تعديل ($nowStamp): [${existing.opType}: ${repo.formatNumber(existing.amount)}] ← [$newTitle: ${repo.formatNumber(amountVal)}]"
                     if (existing.editHistory.isBlank()) logLine else "${existing.editHistory}\n$logLine"
                 } else {
                     ""
@@ -317,30 +518,54 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
 
                 val tx = Transaction(
                     id = existing?.id ?: System.currentTimeMillis(),
-                    year = currentYear,
-                    month = currentMonth,
-                    day = selectedDay,
+                    year = targetYear,
+                    month = targetMonth,
+                    day = targetDay,
                     rowIndex = rowIndex,
-                    opType = newType,
+                    opType = newTitle,
                     fromParty = etFrom.text.toString().trim(),
                     toParty = etTo.text.toString().trim(),
                     amount = amountVal,
-                    operationDate = etOpDate.text.toString().trim().ifBlank { defaultDate },
+                    operationDate = finalDate,
                     recordedAt = existing?.recordedAt ?: nowStamp,
-                    editHistory = updatedHistory
+                    editHistory = updatedHistory,
+                    isAllDay = allDay,
+                    startTime = if (allDay) "" else selectedStartTime,
+                    endTime = if (allDay) "" else selectedEndTime,
+                    reminderOffsetsMinutes = offsetsCsv
                 )
                 repo.upsertTransaction(tx)
-                renderDayTable()
-                Toast.makeText(requireContext(), "تم الحفظ", Toast.LENGTH_SHORT).show()
+                TaskReminderScheduler.scheduleForTask(requireContext(), tx)
+
+                currentYear = targetYear
+                currentMonth = targetMonth
+                selectedDay = targetDay
+                refreshAll()
+                Toast.makeText(requireContext(), "تم حفظ المهمة وجدولة التنبيهات", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("إلغاء", null)
 
         if (existing != null) {
             builder.setNeutralButton("حذف") { _, _ ->
-                repo.deleteTransaction(existing.id)
-                renderDayTable()
+                AlertDialog.Builder(requireContext())
+                    .setTitle("تأكيد الحذف")
+                    .setMessage("هل تريد حذف المهمة (${existing.opType})؟")
+                    .setPositiveButton("حذف") { _, _ ->
+                        TaskReminderScheduler.cancelForTask(requireContext(), existing.id)
+                        repo.deleteTransaction(existing.id)
+                        renderDayTable()
+                    }
+                    .setNegativeButton("إلغاء", null)
+                    .create().apply {
+                        setOnShowListener {
+                            getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
+                            getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
+                        }
+                        show()
+                    }
             }
         }
+
         builder.create().apply {
             setOnShowListener {
                 getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
