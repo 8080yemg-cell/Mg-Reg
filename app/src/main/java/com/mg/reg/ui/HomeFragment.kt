@@ -36,12 +36,26 @@ class HomeFragment : Fragment() {
                 (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                     android.content.res.Configuration.UI_MODE_NIGHT_NO)
 
-        view.findViewById<TextView>(R.id.tvHomeAppTitle)?.apply {
-            text = "Mg Reg"
-            setTextColor(if (isLight) Color.parseColor("#0F172A") else Color.WHITE)
+        val titleId = resources.getIdentifier("tvHomeAppTitle", "id", requireContext().packageName)
+        if (titleId != 0) {
+            view.findViewById<TextView>(titleId)?.apply {
+                text = "Mg Reg"
+                setTextColor(if (isLight) Color.parseColor("#0F172A") else Color.WHITE)
+            }
         }
 
         val cardColor = Color.parseColor(repo.getCardColorHex())
+
+        fun findViewByName(vararg names: String): View? {
+            for (name in names) {
+                val id = resources.getIdentifier(name, "id", requireContext().packageName)
+                if (id != 0) {
+                    val found = view.findViewById<View>(id)
+                    if (found != null) return found
+                }
+            }
+            return null
+        }
 
         fun styleCard(cardView: View?, title: String, onClick: () -> Unit) {
             if (cardView == null) return
@@ -67,16 +81,11 @@ class HomeFragment : Fragment() {
             cardView.setOnClickListener { onClick() }
         }
 
-        val dailyCard = view.findViewById<View>(R.id.cardDailyEntry)
-            ?: view.findViewById<View>(R.id.btnDailyEntry)
-        val budgetsCard = view.findViewById<View>(R.id.cardBudgets)
-            ?: view.findViewById<View>(R.id.btnBudgets)
-        val shoppingCard = view.findViewById<View>(R.id.cardShopping)
-            ?: view.findViewById<View>(R.id.btnShopping)
-        val expensesCard = view.findViewById<View>(R.id.cardExpenses)
-            ?: view.findViewById<View>(R.id.btnExpenses)
-        val debtsCard = view.findViewById<View>(R.id.cardDebts)
-            ?: view.findViewById<View>(R.id.btnDebts)
+        val dailyCard = findViewByName("cardDailyEntry", "btnDailyEntry", "cardDaily", "btnDaily")
+        val budgetsCard = findViewByName("cardBudgets", "btnBudgets", "cardBudget", "btnBudget")
+        val shoppingCard = findViewByName("cardShopping", "btnShopping")
+        val expensesCard = findViewByName("cardExpenses", "btnExpenses")
+        val debtsCard = findViewByName("cardDebts", "btnDebts")
 
         styleCard(dailyCard, "المهام اليومية") {
             main?.navigateToSection(DailyEntryFragment(), "المهام اليومية")
@@ -94,7 +103,6 @@ class HomeFragment : Fragment() {
             main?.navigateToSection(DebtsFragment(), "الديون")
         }
 
-        // تأكيد عدم وجود أي نص قديم يحمل رقم الإصدار في الشاشة الرئيسية
         (view as? LinearLayout)?.let { root ->
             clearLegacyVersionText(root)
         }
