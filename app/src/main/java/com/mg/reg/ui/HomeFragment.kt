@@ -1,13 +1,12 @@
 package com.mg.reg.ui
 
-import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -17,6 +16,8 @@ import com.mg.reg.data.LedgerRepository
 
 class HomeFragment : Fragment() {
 
+    private lateinit var repo: LedgerRepository
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -25,51 +26,88 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val repo = LedgerRepository(requireContext())
+        repo = LedgerRepository(requireContext())
+
+        val main = activity as? MainActivity
+        main?.setToolbarTitle("")
+
+        val isLight = repo.getThemeMode() == 1 ||
+            (repo.getThemeMode() == 0 &&
+                (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_NO)
+
+        view.findViewById<TextView>(R.id.tvHomeAppTitle)?.apply {
+            text = "Mg Reg"
+            setTextColor(if (isLight) Color.parseColor("#0F172A") else Color.WHITE)
+        }
+
         val cardColor = Color.parseColor(repo.getCardColorHex())
 
-        val mode = repo.getThemeMode()
-        val isLight = mode == 1 || (mode == 0 && (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO)
-
-        val homeTitle = view.findViewById<TextView>(R.id.tvHomeAppTitle)
-        homeTitle.text = "Mg Reg 0.10.0"
-        homeTitle.setTextColor(if (isLight) Color.parseColor("#163A5F") else Color.WHITE)
-
-        val devSig = view.findViewById<TextView>(R.id.tvDeveloperSignature)
-        devSig.typeface = Typeface.create("cursive", Typeface.BOLD_ITALIC)
-
-        val cards = listOf(
-            view.findViewById<LinearLayout>(R.id.cardHomeDaily),
-            view.findViewById<LinearLayout>(R.id.cardHomeBudgets),
-            view.findViewById<LinearLayout>(R.id.cardHomeShopping),
-            view.findViewById<LinearLayout>(R.id.cardHomeExpenses),
-            view.findViewById<LinearLayout>(R.id.cardHomeDebts)
-        )
-
-        cards.forEach { card ->
-            val bg = GradientDrawable().apply {
+        fun styleCard(cardView: View?, title: String, onClick: () -> Unit) {
+            if (cardView == null) return
+            cardView.background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = 56f
+                cornerRadius = 48f
                 setColor(cardColor)
             }
-            card.background = bg
+            when (cardView) {
+                is Button -> cardView.text = title
+                is TextView -> cardView.text = title
+                is ViewGroup -> {
+                    for (i in 0 until cardView.childCount) {
+                        val child = cardView.getChildAt(i)
+                        if (child is TextView) {
+                            child.text = title
+                            child.setTextColor(Color.WHITE)
+                            break
+                        }
+                    }
+                }
+            }
+            cardView.setOnClickListener { onClick() }
         }
 
-        val activity = requireActivity() as MainActivity
-        view.findViewById<LinearLayout>(R.id.cardHomeDaily).setOnClickListener {
-            activity.navigateToSection(DailyEntryFragment(), "الإدخال اليومي")
+        val dailyCard = view.findViewById<View>(R.id.cardDailyEntry)
+            ?: view.findViewById<View>(R.id.btnDailyEntry)
+        val budgetsCard = view.findViewById<View>(R.id.cardBudgets)
+            ?: view.findViewById<View>(R.id.btnBudgets)
+        val shoppingCard = view.findViewById<View>(R.id.cardShopping)
+            ?: view.findViewById<View>(R.id.btnShopping)
+        val expensesCard = view.findViewById<View>(R.id.cardExpenses)
+            ?: view.findViewById<View>(R.id.btnExpenses)
+        val debtsCard = view.findViewById<View>(R.id.cardDebts)
+            ?: view.findViewById<View>(R.id.btnDebts)
+
+        styleCard(dailyCard, "المهام اليومية") {
+            main?.navigateToSection(DailyEntryFragment(), "المهام اليومية")
         }
-        view.findViewById<LinearLayout>(R.id.cardHomeBudgets).setOnClickListener {
-            activity.navigateToSection(BudgetManagerFragment(), "المبالغ المخصصة")
+        styleCard(budgetsCard, "المبالغ المخصصة") {
+            main?.navigateToSection(BudgetManagerFragment(), "المبالغ المخصصة")
         }
-        view.findViewById<LinearLayout>(R.id.cardHomeShopping).setOnClickListener {
-            activity.navigateToSection(ShoppingFragment(), "المشتريات")
+        styleCard(shoppingCard, "المشتريات") {
+            main?.navigateToSection(ShoppingFragment(), "المشتريات")
         }
-        view.findViewById<LinearLayout>(R.id.cardHomeExpenses).setOnClickListener {
-            activity.navigateToSection(CumulativeExpensesFragment(), "المصروفات")
+        styleCard(expensesCard, "المصروفات") {
+            main?.navigateToSection(CumulativeExpensesFragment(), "المصروفات")
         }
-        view.findViewById<LinearLayout>(R.id.cardHomeDebts).setOnClickListener {
-            activity.navigateToSection(DebtsFragment(), "الديون")
+        styleCard(debtsCard, "الديون") {
+            main?.navigateToSection(DebtsFragment(), "الديون")
+        }
+
+        // تأكيد عدم وجود أي نص قديم يحمل رقم الإصدار في الشاشة الرئيسية
+        (view as? LinearLayout)?.let { root ->
+            clearLegacyVersionText(root)
+        }
+    }
+
+    private fun clearLegacyVersionText(group: ViewGroup) {
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i)
+            if (child is TextView && child.text?.contains("0.10.0") == true) {
+                child.text = child.text.toString().replace("0.10.0", "").trim()
+            } else if (child is ViewGroup) {
+                clearLegacyVersionText(child)
+            }
         }
     }
 }
