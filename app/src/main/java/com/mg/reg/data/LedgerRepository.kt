@@ -120,32 +120,14 @@ class LedgerRepository(context: Context) {
     fun upsertTransaction(tx: Transaction) {
         val list = getAllTransactions().filterNot { it.id == tx.id }.toMutableList()
         list.add(tx)
-        writeJsonArray("transactions", JSONArray().apply {
-            list.forEach { t ->
-                put(JSONObject().apply {
-                    put("id", t.id)
-                    put("year", t.year)
-                    put("month", t.month)
-                    put("day", t.day)
-                    put("rowIndex", t.rowIndex)
-                    put("opType", t.opType)
-                    put("fromParty", t.fromParty)
-                    put("toParty", t.toParty)
-                    put("amount", t.amount)
-                    put("operationDate", t.operationDate)
-                    put("recordedAt", t.recordedAt)
-                    put("editHistory", t.editHistory)
-                    put("isAllDay", t.isAllDay)
-                    put("startTime", t.startTime)
-                    put("endTime", t.endTime)
-                    put("reminderOffsetsMinutes", t.reminderOffsetsMinutes)
-                })
-            }
-        })
+        saveTransactionsList(list)
     }
 
     fun deleteTransaction(id: Long) {
-        val list = getAllTransactions().filterNot { it.id == id }
+        saveTransactionsList(getAllTransactions().filterNot { it.id == id })
+    }
+
+    private fun saveTransactionsList(list: List<Transaction>) {
         writeJsonArray("transactions", JSONArray().apply {
             list.forEach { t ->
                 put(JSONObject().apply {
@@ -196,8 +178,7 @@ class LedgerRepository(context: Context) {
         val remainingFolders = readJsonArray("budget_folders").toObjects().filter { it.optLong("id") != folderId }
         writeJsonArray("budget_folders", JSONArray(remainingFolders))
         val fundsToDelete = getAllFunds().filter { it.folderId == folderId }.map { it.id }.toSet()
-        val remainingFunds = getAllFunds().filterNot { it.id in fundsToDelete }
-        saveFundsList(remainingFunds)
+        saveFundsList(getAllFunds().filterNot { it.id in fundsToDelete })
     }
 
     fun getAllFunds(): List<BudgetFund> =
@@ -348,6 +329,79 @@ class LedgerRepository(context: Context) {
         writeJsonArray("expense_entries", JSONArray(list))
     }
 
+    // --- قوائم المشتريات ---
+    fun getShoppingListsForMonth(year: Int, month: Int): List<ShoppingList> =
+        readJsonArray("shopping_lists").map { o ->
+            ShoppingList(
+                id = o.optLong("id"),
+                year = o.optInt("year"),
+                month = o.optInt("month"),
+                title = o.optString("title"),
+                dateText = o.optString("dateText")
+            )
+        }.filter { it.year == year && it.month == month }
+
+    fun addOrUpdateShoppingList(list: ShoppingList) {
+        val updated = readJsonArray("shopping_lists").toObjects()
+            .filterNot { it.optLong("id") == list.id }
+            .toMutableList()
+            .apply {
+                add(JSONObject().apply {
+                    put("id", list.id)
+                    put("year", list.year)
+                    put("month", list.month)
+                    put("title", list.title)
+                    put("dateText", list.dateText)
+                })
+            }
+        writeJsonArray("shopping_lists", JSONArray(updated))
+    }
+
+    fun deleteShoppingList(listId: Long) {
+        val lists = readJsonArray("shopping_lists").toObjects().filterNot { it.optLong("id") == listId }
+        writeJsonArray("shopping_lists", JSONArray(lists))
+        val items = readJsonArray("shopping_items").toObjects().filterNot { it.optLong("listId") == listId }
+        writeJsonArray("shopping_items", JSONArray(items))
+    }
+
+    fun getItemsForShoppingList(listId: Long): List<ShoppingItem> =
+        readJsonArray("shopping_items").map { o ->
+            ShoppingItem(
+                id = o.optLong("id"),
+                listId = o.optLong("listId"),
+                name = o.optString("name"),
+                amount = o.optDouble("amount", 0.0),
+                isPurchased = o.optBoolean("isPurchased", false),
+                dateText = o.optString("dateText"),
+                recordedAt = o.optString("recordedAt"),
+                editHistory = o.optString("editHistory")
+            )
+        }.filter { it.listId == listId }
+
+    fun upsertShoppingItem(item: ShoppingItem) {
+        val updated = readJsonArray("shopping_items").toObjects()
+            .filterNot { it.optLong("id") == item.id }
+            .toMutableList()
+            .apply {
+                add(JSONObject().apply {
+                    put("id", item.id)
+                    put("listId", item.listId)
+                    put("name", item.name)
+                    put("amount", item.amount)
+                    put("isPurchased", item.isPurchased)
+                    put("dateText", item.dateText)
+                    put("recordedAt", item.recordedAt)
+                    put("editHistory", item.editHistory)
+                })
+            }
+        writeJsonArray("shopping_items", JSONArray(updated))
+    }
+
+    fun deleteShoppingItem(id: Long) {
+        val updated = readJsonArray("shopping_items").toObjects().filterNot { it.optLong("id") == id }
+        writeJsonArray("shopping_items", JSONArray(updated))
+    }
+
     // --- الديون والالتزامات ---
     fun getAllDebts(): List<DebtRecord> =
         readJsonArray("debts").map { o ->
@@ -368,26 +422,16 @@ class LedgerRepository(context: Context) {
 
     fun upsertDebt(record: DebtRecord) {
         val updated = getAllDebts().filterNot { it.id == record.id }.toMutableList().apply { add(record) }
-        writeJsonArray("debts", JSONArray().apply {
-            updated.forEach { r ->
-                put(JSONObject().apply {
-                    put("id", r.id)
-                    put("category", r.category)
-                    put("personName", r.personName)
-                    put("originalAmount", r.originalAmount)
-                    put("paidAmount", r.paidAmount)
-                    put("dateText", r.dateText)
-                    put("note", r.note)
-                    put("editHistory", r.editHistory)
-                })
-            }
-        })
+        saveDebtsList(updated)
     }
 
     fun deleteDebt(id: Long) {
-        val updated = getAllDebts().filterNot { it.id == id }
+        saveDebtsList(getAllDebts().filterNot { it.id == id })
+    }
+
+    private fun saveDebtsList(debts: List<DebtRecord>) {
         writeJsonArray("debts", JSONArray().apply {
-            updated.forEach { r ->
+            debts.forEach { r ->
                 put(JSONObject().apply {
                     put("id", r.id)
                     put("category", r.category)
@@ -410,6 +454,8 @@ class LedgerRepository(context: Context) {
         put("budget_expenses", readJsonArray("budget_expenses"))
         put("expense_groups", readJsonArray("expense_groups"))
         put("expense_entries", readJsonArray("expense_entries"))
+        put("shopping_lists", readJsonArray("shopping_lists"))
+        put("shopping_items", readJsonArray("shopping_items"))
         put("debts", readJsonArray("debts"))
     }.toString(2)
 
@@ -417,7 +463,8 @@ class LedgerRepository(context: Context) {
         val root = JSONObject(jsonText)
         listOf(
             "transactions", "budget_folders", "budget_funds",
-            "budget_expenses", "expense_groups", "expense_entries", "debts"
+            "budget_expenses", "expense_groups", "expense_entries",
+            "shopping_lists", "shopping_items", "debts"
         ).forEach { key ->
             if (root.has(key)) writeJsonArray(key, root.getJSONArray(key))
         }
