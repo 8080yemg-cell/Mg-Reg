@@ -483,7 +483,14 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         dialogView.addView(etAmount)
         dialogView.addView(btnDatePicker)
         dialogView.addView(tvReminders)
+        val cbSystemAlarm = CheckBox(requireContext()).apply {
+            text = "ضبط منبه حقيقي في تطبيق الساعة (اختياري)"
+            isChecked = false
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+        }
         dialogView.addView(btnAddReminder)
+        dialogView.addView(cbSystemAlarm)
         dialogView.addView(etFrom)
         dialogView.addView(etTo)
 
@@ -536,6 +543,16 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
                 )
                 repo.upsertTransaction(tx)
                 TaskReminderScheduler.scheduleForTask(requireContext(), tx)
+                if (cbSystemAlarm.isChecked) {
+                    val launched = TaskReminderScheduler.launchSystemAlarm(requireContext(), tx)
+                    if (!launched) {
+                        Toast.makeText(
+                            requireContext(),
+                            "تعذر فتح تطبيق المنبه على هذا الجهاز",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
 
                 currentYear = targetYear
                 currentMonth = targetMonth
