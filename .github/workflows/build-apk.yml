@@ -1,4 +1,4 @@
-name: Build Mg Reg 0.12.0
+name: Build Mg Reg 0.12.6
 
 on:
   push:
@@ -41,13 +41,24 @@ jobs:
             echo "HAS_KEYSTORE=false" >> $GITHUB_ENV
           fi
 
-      - name: Build Debug APK & Name as Mg Reg 0.12.0.apk
+      - name: Build Debug APK & Name as Mg Reg 0.12.6.apk
         run: |
           gradle assembleDebug
           APK_DEBUG=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
           if [ -n "$APK_DEBUG" ] && [ -f "$APK_DEBUG" ]; then
-            cp "$APK_DEBUG" "app/build/outputs/apk/debug/Mg Reg 0.12.0.apk"
+            cp "$APK_DEBUG" "app/build/outputs/apk/debug/Mg Reg 0.12.6.apk"
           fi
+
+      - name: Print APK SHA-1 Fingerprint
+        run: |
+          APK_PATH=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Inspecting APK: ${APK_PATH:-NONE}"
+          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+          unzip -p "$APK_PATH" 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' 2>/dev/null \
+            | keytool -printcert 2>/dev/null | grep -i "SHA1:" || true
 
       - name: Build Signed Release APK (if Keystore secret exists)
         if: env.HAS_KEYSTORE == 'true'
@@ -63,44 +74,20 @@ jobs:
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
           APK_REL=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -n "$APK_REL" ] && [ -f "$APK_REL" ]; then
-            cp "$APK_REL" "app/build/outputs/apk/release/Mg Reg 0.12.0-release.apk"
+            cp "$APK_REL" "app/build/outputs/apk/release/Mg Reg 0.12.6-release.apk"
           fi
-
-      - name: Print Package Name & APK SHA-1 Fingerprint
-        run: |
-          PKG_ID=$(grep -oE 'applicationId\s*=\s*"[^"]+"' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
-          echo "Package Name (applicationId): ${PKG_ID:-NOT_FOUND}"
-
-          if [ -f "app/build/outputs/apk/release/Mg Reg 0.12.0-release.apk" ]; then
-            APK_PATH="app/build/outputs/apk/release/Mg Reg 0.12.0-release.apk"
-          else
-            APK_PATH=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
-          fi
-
-          echo "Inspecting APK: ${APK_PATH:-NONE}"
-          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
-            echo "APK not found"
-            exit 1
-          fi
-
-          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -n 1)
-          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs "$APK_PATH" | grep -iE "Signer .* SHA-1 digest|SHA-1 digest" || true
-          fi
-
-          keytool -printcert -jarfile "$APK_PATH" 2>/dev/null | grep -i "SHA1:" || true
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mg-Reg-0.12.0-Debug-APK
-          path: "app/build/outputs/apk/debug/Mg Reg 0.12.0.apk"
+          name: Mg-Reg-0.12.6-Debug-APK
+          path: "app/build/outputs/apk/debug/Mg Reg 0.12.6.apk"
           if-no-files-found: warn
 
       - name: Upload Signed Release APK Artifact
         if: env.HAS_KEYSTORE == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Mg-Reg-0.12.0-Release-APK
-          path: "app/build/outputs/apk/release/Mg Reg 0.12.0-release.apk"
+          name: Mg-Reg-0.12.6-Release-APK
+          path: "app/build/outputs/apk/release/Mg Reg 0.12.6-release.apk"
           if-no-files-found: warn
