@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.AlarmClock
 import com.mg.reg.models.Transaction
 import com.mg.reg.receivers.TaskReminderReceiver
 import java.util.Calendar
@@ -16,7 +17,7 @@ object TaskReminderScheduler {
             .mapNotNull { it.trim().toIntOrNull() }
             .filter { it >= 0 }
             .distinct()
-        return if (parsed.isEmpty()) listOf(1440) else parsed
+        return parsed
     }
 
     fun taskTargetMillis(tx: Transaction): Long {
@@ -26,10 +27,11 @@ object TaskReminderScheduler {
             set(Calendar.DAY_OF_MONTH, tx.day.coerceIn(1, 31))
             if (!tx.isAllDay && tx.startTime.contains(":")) {
                 val parts = tx.startTime.split(":")
-                set(Calendar.HOUR_OF_DAY, parts.getOrNull(0)?.toIntOrNull() ?: 9)
+                set(Calendar.HOUR_OF_DAY, parts.getOrNull(0)?.toIntOrNull() ?: 0)
                 set(Calendar.MINUTE, parts.getOrNull(1)?.toIntOrNull() ?: 0)
             } else {
-                set(Calendar.HOUR_OF_DAY, 9)
+                // الأصل عند عدم اختيار موعد: دخول اليوم 00:00 (12:00 منتصف الليل)
+                set(Calendar.HOUR_OF_DAY, 0)
                 set(Calendar.MINUTE, 0)
             }
             set(Calendar.SECOND, 0)
@@ -42,11 +44,12 @@ object TaskReminderScheduler {
         cancelForTask(context, tx.id)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val targetMillis = taskTargetMillis(tx)
-        val offsets = parseOffsets(tx.reminderOffsetsMinutes)
+        val customOffsets = parseOffsets(tx.reminderOffsetsMinutes)
+        val offsets = if (tx.isAllDay && customOffsets.isEmpty()) listOf(0) else customOffsets
         val now = System.currentTimeMillis()
 
         offsets.forEachIndexed { index, offsetMinutes ->
-            val triggerAt = targetMillis - (offsetMinutes * 60_000L)
+            val triggerAt = if (tx.isAllDay && offsetMinutes == 0) targetMillis else targetMillis - (offsetMinutes * 60_000L)
             if (triggerAt <= now) return@forEachIndexed
 
             val requestCode = ((tx.id % 100_000L) * 10L + index).toInt()
@@ -54,7 +57,7 @@ object TaskReminderScheduler {
                 putExtra("task_id", tx.id)
                 putExtra("task_title", tx.opType.ifBlank { "مهمة يومية" })
                 putExtra("task_date", tx.operationDate)
-                putExtra("task_time", if (tx.isAllDay) "طوال اليوم" else tx.startTime)
+                putExtra("task_time", if (tx.isAllDay) "00:00 (بداية اليوم)" else tx.startTime)
                 putExtra("offset_minutes", offsetMinutes)
             }
 
@@ -74,6 +77,23 @@ object TaskReminderScheduler {
             } catch (_: SecurityException) {
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }
+        }
+    }
+
+    fun launchSystemAlarm(context: Context, tx: Transaction): Boolean {
+        val cal = Calendar.getInstance().apply { timeInMillis = taskTargetMillis(tx) }
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+            putExtra(AlarmClock.EXTRA_HOUR, cal.get(Calendar.HOUR_OF_DAY))
+            putExtra(AlarmClock.EXTRA_MINUTES, cal.get(Calendar.MINUTE))
+            putExtra(AlarmClock.EXTRA_MESSAGE, tx.opType.ifBlank { "مهمة Mg Reg" })
+            putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
