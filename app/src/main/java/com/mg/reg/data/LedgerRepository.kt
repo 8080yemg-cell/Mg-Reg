@@ -38,6 +38,15 @@ class LedgerRepository(context: Context) {
     fun getBackupTreeUri(): String = prefs.getString("backup_tree_uri", "") ?: ""
     fun setBackupTreeUri(uri: String) = prefs.edit().putString("backup_tree_uri", uri).apply()
 
+    // --- قفل التطبيق والبصمة ---
+    fun isBiometricEnabled(): Boolean = prefs.getBoolean("biometric_enabled", false)
+    fun setBiometricEnabled(enabled: Boolean) = prefs.edit().putBoolean("biometric_enabled", enabled).apply()
+
+    fun getAppPin(): String = prefs.getString("app_pin", "") ?: ""
+    fun setAppPin(pin: String) = prefs.edit().putString("app_pin", pin).apply()
+
+    fun exportFullBackupJson(): String = exportBackupJson()
+    
     // --- تنسيق الأرقام والتواريخ ---
     fun formatNumber(value: Double): String {
         val symbols = DecimalFormatSymbols(Locale.US)
