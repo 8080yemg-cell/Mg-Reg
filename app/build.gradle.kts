@@ -11,8 +11,8 @@ android {
         applicationId = "com.mg.reg"
         minSdk = 21
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.12.0"
+        versionCode = 16
+        versionName = "0.12.6"
     }
 
     signingConfigs {
