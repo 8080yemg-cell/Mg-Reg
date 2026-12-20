@@ -429,6 +429,11 @@ class CumulativeExpensesFragment : Fragment(), HierarchicalBackHandler {
             }
         }
 
+        dialog.setOnShowListener {
+            etAmount.requestFocus()
+            val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.showSoftInput(etAmount, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
         dialog.show()
     }
 }
