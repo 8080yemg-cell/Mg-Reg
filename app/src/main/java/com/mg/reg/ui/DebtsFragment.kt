@@ -14,11 +14,13 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import com.mg.reg.MainActivity
 import com.mg.reg.R
 import com.mg.reg.data.LedgerRepository
 import com.mg.reg.models.DebtRecord
+import com.mg.reg.utils.ExportHelper
 
 class DebtsFragment : Fragment(), HierarchicalBackHandler {
 
@@ -202,6 +204,28 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             actionsRow.addView(btnPay)
             actionsRow.addView(btnEdit)
             actionsRow.addView(btnDelete)
+            val btnPdf = Button(requireContext()).apply {
+                text = "PDF"
+                setBackgroundColor(Color.parseColor("#0F766E"))
+                setTextColor(Color.WHITE)
+                setOnClickListener {
+                    val personRecs = repo.getAllDebts().filter { it.personName == rec.personName }
+                    val file = ExportHelper.exportDebtPersonPdf(requireContext(), rec.personName, personRecs)
+                    Toast.makeText(requireContext(), "تم حفظ PDF: ${file.name}", Toast.LENGTH_LONG).show()
+                }
+            }
+            val btnXlsx = Button(requireContext()).apply {
+                text = "Excel"
+                setBackgroundColor(Color.parseColor("#15803D"))
+                setTextColor(Color.WHITE)
+                setOnClickListener {
+                    val personRecs = repo.getAllDebts().filter { it.personName == rec.personName }
+                    val file = ExportHelper.exportDebtPersonXlsx(requireContext(), rec.personName, personRecs)
+                    Toast.makeText(requireContext(), "تم حفظ Excel: ${file.name}", Toast.LENGTH_LONG).show()
+                }
+            }
+            actionsRow.addView(btnPdf)
+            actionsRow.addView(btnXlsx)
 
             card.addView(nameTv)
             card.addView(detailsTv)
