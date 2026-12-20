@@ -159,7 +159,12 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
                 selectedFund?.let { fund ->
                     val expenses = repo.getExpensesForFund(fund.id)
                     val remaining = calculateRemaining(fund, expenses)
-                    val path = try { ExportHelper.exportFundExcel(requireContext(), repo, fund, remaining, expenses) } catch (e: Exception) { Toast.makeText(requireContext(), "تعذر التصدير: ${e.message}", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+                    val path = try {
+                        ExportHelper.exportFundExcel(requireContext(), repo, fund, remaining, expenses)
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "تعذر التصدير: ${e.message}", Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
                     Toast.makeText(requireContext(), "تم الحفظ: $path", Toast.LENGTH_LONG).show()
                 }
             }
@@ -171,7 +176,12 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
                 selectedFund?.let { fund ->
                     val expenses = repo.getExpensesForFund(fund.id)
                     val remaining = calculateRemaining(fund, expenses)
-                    val path = try { ExportHelper.exportFundPdf(requireContext(), repo, fund, remaining, expenses) } catch (e: Exception) { Toast.makeText(requireContext(), "تعذر التصدير: ${e.message}", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+                    val path = try {
+                        ExportHelper.exportFundPdf(requireContext(), repo, fund, remaining, expenses)
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "تعذر التصدير: ${e.message}", Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
                     Toast.makeText(requireContext(), "تم الحفظ: $path", Toast.LENGTH_LONG).show()
                 }
             }
@@ -260,7 +270,11 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
         val catLabel = if (cat == "CLOSE") "أشخاص مقربين" else "أشخاص عاديين"
         val monthName = repo.getArabicMonthName(currentMonth)
         tvMonthHeader.text = String.format(Locale.US, "%s — %s %d", catLabel, monthName, currentYear)
-        val isLight = repo.getThemeMode() == 1 || (repo.getThemeMode() == 0 && (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_NO)
+        val isLight = repo.getThemeMode() == 1 || (
+            repo.getThemeMode() == 0 &&
+                (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_NO
+            )
         tvMonthHeader.setTextColor(if (isLight) Color.parseColor("#0F172A") else Color.WHITE)
         cardsContainer.removeAllViews()
 
@@ -298,14 +312,14 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
                             renderCategoryList()
                         }
                         .setNegativeButton("إلغاء", null)
-            .create().apply {
-                setOnShowListener {
-                    getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
-                    getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
-                    getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.WHITE)
-                }
-                show()
-            }
+                        .create().apply {
+                            setOnShowListener {
+                                getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
+                                getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
+                                getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.WHITE)
+                            }
+                            show()
+                        }
                     true
                 }
             }
@@ -336,10 +350,13 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
 
         // عرض المبالغ المخصصة المباشرة (غير التابعة لمجلد)
         directFunds.forEach { fund ->
-            cardsContainer.addView(buildFundCard(fund), LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 12 })
+            cardsContainer.addView(
+                buildFundCard(fund),
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 12 }
+            )
         }
     }
 
@@ -359,10 +376,13 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
         }
 
         funds.forEach { fund ->
-            folderFundsContainer.addView(buildFundCard(fund), LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 12 })
+            folderFundsContainer.addView(
+                buildFundCard(fund),
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 12 }
+            )
         }
     }
 
@@ -428,7 +448,11 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
         val ops = repo.getExpensesForFund(fund.id)
         val remaining = calculateRemaining(fund, ops)
 
-        val isLight = repo.getThemeMode() == 1 || (repo.getThemeMode() == 0 && (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_NO)
+        val isLight = repo.getThemeMode() == 1 || (
+            repo.getThemeMode() == 0 &&
+                (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_NO
+            )
         val fg = if (isLight) Color.parseColor("#0F172A") else Color.WHITE
         tvDetailTitle.text = fund.title
         tvDetailTitle.setTextColor(fg)
@@ -442,7 +466,6 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
         )
 
         expensesTable.removeAllViews()
-        // ترتيب الأعمدة من اليمين إلى اليسار: م (رقم العملية) -> اسم العملية -> المبلغ -> التاريخ -> وقت التسجيل -> حذف
         val headers = listOf("م", "اسم العملية", "المبلغ", "التاريخ", "وقت التسجيل", "حذف")
         val headerRow = TableRow(requireContext()).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -744,6 +767,11 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
             }
         }
 
+        dialog.setOnShowListener {
+            etAmount.requestFocus()
+            val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.showSoftInput(etAmount, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
         dialog.show()
     }
 }
