@@ -28,6 +28,74 @@ import java.util.zip.ZipOutputStream
 
 object ExportHelper {
 
+    fun exportDebtPersonXlsx(
+        context: Context,
+        personName: String,
+        records: List<DebtRecord>
+    ): File {
+        val totalOrig = records.sumOf { it.originalAmount }
+        val totalPaid = records.sumOf { it.paidAmount }
+        val totalRem = records.sumOf { it.remainingAmount }
+
+        val rows = mutableListOf<List<String>>()
+        rows.add(listOf("كشف حساب ديون: $personName", "", "", "", "", ""))
+        rows.add(listOf("إجمالي الأصلي", totalOrig.toString(), "إجمالي المسدد", totalPaid.toString(), "إجمالي المتبقي", totalRem.toString()))
+        rows.add(listOf("", "", "", "", "", ""))
+        rows.add(listOf("الفئة", "المبلغ الأصلي", "المسدد", "المتبقي", "التاريخ", "ملاحظة / سجل التعديلات"))
+
+        records.forEach { r ->
+            val catLabel = if (r.category == "LENT") "لنا (مستحق لنا)" else "علينا (مستحق علينا)"
+            val historyNote = if (r.editHistory.isNotBlank()) "${r.note} | ${r.editHistory}" else r.note
+            rows.add(
+                listOf(
+                    catLabel,
+                    r.originalAmount.toString(),
+                    r.paidAmount.toString(),
+                    r.remainingAmount.toString(),
+                    r.dateText,
+                    historyNote
+                )
+            )
+        }
+
+        val bytes = buildXlsxBytes("Debts_$personName", rows)
+        val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.xlsx"
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!dir.exists()) dir.mkdirs()
+        val outFile = File(dir, safeName)
+        FileOutputStream(outFile).use { it.write(bytes) }
+        return outFile
+    }
+
+    fun exportDebtPersonPdf(
+        context: Context,
+        personName: String,
+        records: List<DebtRecord>
+    ): File {
+        val totalOrig = records.sumOf { it.originalAmount }
+        val totalPaid = records.sumOf { it.paidAmount }
+        val totalRem = records.sumOf { it.remainingAmount }
+
+        val pdfBytes = buildArabicReportPdf(
+            reportTitle = "كشف حساب وسجل سداد: $personName",
+            summaryLines = listOf(
+                "إجمالي الأصلي: $totalOrig  |  المسدد: $totalPaid  |  المتبقي: $totalRem"
+            ),
+            tableHeaders = listOf("الفئة", "المبلغ", "المتبقي", "التاريخ"),
+            tableRows = records.map { r ->
+                val catLabel = if (r.category == "LENT") "لنا" else "علينا"
+                listOf(catLabel, r.originalAmount.toString(), r.remainingAmount.toString(), r.dateText)
+            }
+        )
+
+        val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!dir.exists()) dir.mkdirs()
+        val outFile = File(dir, safeName)
+        FileOutputStream(outFile).use { it.write(pdfBytes) }
+        return outFile
+    }
+    
     fun exportDailyXlsx(
         context: Context,
         repo: LedgerRepository,
