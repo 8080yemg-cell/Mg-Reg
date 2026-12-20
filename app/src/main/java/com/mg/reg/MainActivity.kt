@@ -500,7 +500,6 @@ class MainActivity : AppCompatActivity() {
         ).show()
     }
 
-
     private fun showSaveFolderDialog() {
         val currentUri = repo.getBackupTreeUri()
         val currentLabel = if (currentUri.isBlank()) {
@@ -538,7 +537,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle("النسخ الاحتياطي المحلي للسجلات")
             .setItems(options) { _, which ->
                 val json = repo.exportFullBackupJson()
-                val fileName = "MG_Reg_0.12.0_Backup_${System.currentTimeMillis()}.json"
+                val fileName = "MG_Reg_0.12.6_Backup_${System.currentTimeMillis()}.json"
                 when (which) {
                     0 -> {
                         val path = ExportHelper.saveBackupToDownloads(this, fileName, json)
@@ -565,8 +564,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAboutDialog() {
+        val fullText = "تطبيق Mg Reg لإدارة الحسابات اليومية والمبالغ المخصصة والمشتريات والمصروفات والديون.\n\nرقم الإصدار: 0.12.6\nالمطور: MagedAlfaqih"
+        val spannable = android.text.SpannableString(fullText)
+        val scriptFace = android.graphics.Typeface.create("cursive", android.graphics.Typeface.BOLD_ITALIC)
+        val appStart = fullText.indexOf("Mg Reg")
+        if (appStart >= 0) {
+            spannable.setSpan(
+                android.text.style.TypefaceSpan(scriptFace),
+                appStart,
+                appStart + "Mg Reg".length,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        val devStart = fullText.indexOf("MagedAlfaqih")
+        if (devStart >= 0) {
+            spannable.setSpan(
+                android.text.style.TypefaceSpan(scriptFace),
+                devStart,
+                devStart + "MagedAlfaqih".length,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
         val tvMsg = TextView(this).apply {
-            text = "تطبيق Mg Reg لإدارة الحسابات اليومية والمبالغ المخصصة والمشتريات والمصروفات والديون.\n\nرقم الإصدار: 0.12.0\nالمطور: MagedAlfaqih"
+            text = spannable
             setPadding(48, 28, 48, 12)
             textSize = 15f
             setTextColor(Color.WHITE)
