@@ -688,6 +688,7 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
             .create()
 
         dialog.setOnShowListener {
+            etAmount.requestFocus()
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.WHITE)
