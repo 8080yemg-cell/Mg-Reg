@@ -304,16 +304,13 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
                     getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
                     getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.WHITE)
                 }
-                show()
+                show(etAmount.requestFocus())
             }
                     true
                 }
             }
 
-            etAmount.requestFocus()
-val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
-    as? android.view.inputmethod.InputMethodManager
-imm?.showSoftInput(etAmount, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+
 
 
             val leftCol = LinearLayout(requireContext()).apply {
