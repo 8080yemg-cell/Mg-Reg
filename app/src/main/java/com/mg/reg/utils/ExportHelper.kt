@@ -707,9 +707,3 @@ object ExportHelper {
         }
     }
 }
-```[cite: 4, 6, 9]
-
-### طريقة الاستبدال السريعة
-1. افتح الملف في المستودع أو على جهازك: `app/src/main/java/com/mg/reg/utils/ExportHelper.kt`[cite: 4, 6, 9].
-2. حدّد كل المحتوى القديم (`Ctrl+A`) والصق الكود أعلاه (`Ctrl+V`).
-3. احفظ وارفع إلى `main` أو `master`، ثم أعد تشغيل Workflow في تبويب **Actions**.
