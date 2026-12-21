@@ -14,6 +14,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.mg.reg.data.LedgerRepository
 import com.mg.reg.models.BudgetExpense
 import com.mg.reg.models.BudgetFund
+import com.mg.reg.models.DebtRecord
 import com.mg.reg.models.ExpenseEntry
 import com.mg.reg.models.ExpenseGroup
 import com.mg.reg.models.ShoppingItem
@@ -95,7 +96,7 @@ object ExportHelper {
         FileOutputStream(outFile).use { it.write(pdfBytes) }
         return outFile
     }
-    
+
     fun exportDailyXlsx(
         context: Context,
         repo: LedgerRepository,
@@ -567,7 +568,7 @@ object ExportHelper {
   <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
   <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>
+  <cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellStyleXfs>
 </styleSheet>"""
 
         val worksheetXml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -706,3 +707,9 @@ object ExportHelper {
         }
     }
 }
+```[cite: 4, 6, 9]
+
+### طريقة الاستبدال السريعة
+1. افتح الملف في المستودع أو على جهازك: `app/src/main/java/com/mg/reg/utils/ExportHelper.kt`[cite: 4, 6, 9].
+2. حدّد كل المحتوى القديم (`Ctrl+A`) والصق الكود أعلاه (`Ctrl+V`).
+3. احفظ وارفع إلى `main` أو `master`، ثم أعد تشغيل Workflow في تبويب **Actions**.
