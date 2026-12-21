@@ -14,6 +14,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.mg.reg.data.LedgerRepository
 import com.mg.reg.models.BudgetExpense
 import com.mg.reg.models.BudgetFund
+import com.mg.reg.models.DebtRecord
 import com.mg.reg.models.ExpenseEntry
 import com.mg.reg.models.ExpenseGroup
 import com.mg.reg.models.ShoppingItem
@@ -35,7 +36,7 @@ object ExportHelper {
         transactions: List<Transaction>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("تقرير المهام اليومية - Mg Reg 0.12.0", "", "", "", "", ""))
+        rows.add(listOf("تقرير المهام اليومية - Mg Reg 0.12.6", "", "", "", "", ""))
         rows.add(listOf("التاريخ", dateLabel, "عدد العمليات", transactions.size.toString(), "", ""))
         rows.add(listOf("", "", "", "", "", ""))
         rows.add(listOf("م", "اسم العملية", "المبلغ", "من", "إلى", "وقت التسجيل"))
@@ -56,7 +57,7 @@ object ExportHelper {
         rows.add(listOf("", "الإجمالي", repo.formatNumber(sum), "", "", ""))
 
         val xlsxBytes = buildXlsxBytes("Daily_Report", rows)
-        val safeName = "Mg_Reg_0.12.0_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.12.6_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -75,7 +76,7 @@ object ExportHelper {
         var sum = 0.0
         transactions.forEach { sum += it.amount }
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "فاتورة وتقرير المهام اليومية - Mg Reg 0.12.0",
+            reportTitle = "فاتورة وتقرير المهام اليومية - Mg Reg 0.12.6",
             summaryLines = listOf(
                 "تاريخ التقرير: $dateLabel",
                 "إجمالي العمليات: ${repo.formatNumber(sum)}  |  عدد العمليات: ${transactions.size}"
@@ -90,7 +91,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.0_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.12.6_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -102,7 +103,7 @@ object ExportHelper {
         expenses: List<BudgetExpense>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("تقرير المبلغ المخصص - Mg Reg 0.12.0", "", "", "", "", ""))
+        rows.add(listOf("تقرير المبلغ المخصص - Mg Reg 0.12.6", "", "", "", "", ""))
         rows.add(listOf("العنوان", fund.title, "التاريخ", fund.dateText, "", ""))
         rows.add(
             listOf(
@@ -131,7 +132,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Budget_Report", rows)
-        val safeName = "Mg_Reg_0.12.0_Budget_${fund.title.replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.12.6_Budget_${fund.title.replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -149,7 +150,7 @@ object ExportHelper {
         expenses: List<BudgetExpense>
     ): String {
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "فاتورة وتقرير المخصص: ${fund.title} - Mg Reg 0.12.0",
+            reportTitle = "فاتورة وتقرير المخصص: ${fund.title} - Mg Reg 0.12.6",
             summaryLines = listOf(
                 "التاريخ: ${fund.dateText}  |  المبلغ المخصص الأساسي: ${repo.formatNumber(fund.initialAmount)}",
                 "الرصيد المتبقي: ${repo.formatNumber(remaining)}  |  عدد العمليات: ${expenses.size}"
@@ -165,7 +166,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.0_Budget_${fund.title.replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.12.6_Budget_${fund.title.replace(" ", "_")}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -177,7 +178,7 @@ object ExportHelper {
         items: List<ShoppingItem>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("قائمة وفاتورة المشتريات - Mg Reg 0.12.0", "", "", "", ""))
+        rows.add(listOf("قائمة وفاتورة المشتريات - Mg Reg 0.12.6", "", "", "", ""))
         rows.add(listOf("اسم القائمة", list.title, "التاريخ", list.dateText, ""))
         rows.add(listOf("إجمالي المشتريات", repo.formatNumber(total), "عدد الأصناف", items.size.toString(), ""))
         rows.add(listOf("", "", "", "", ""))
@@ -194,7 +195,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Shopping_List", rows)
-        val safeName = "Mg_Reg_0.12.0_Shopping_${list.title.replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.12.6_Shopping_${list.title.replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -212,7 +213,7 @@ object ExportHelper {
         items: List<ShoppingItem>
     ): String {
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "قائمة وفاتورة المشتريات: ${list.title} - Mg Reg 0.12.0",
+            reportTitle = "قائمة وفاتورة المشتريات: ${list.title} - Mg Reg 0.12.6",
             summaryLines = listOf(
                 "التاريخ: ${list.dateText}  |  عدد الأصناف: ${items.size}",
                 "إجمالي المبلغ: ${repo.formatNumber(total)}"
@@ -227,7 +228,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.0_Shopping_${list.title.replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.12.6_Shopping_${list.title.replace(" ", "_")}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -239,7 +240,7 @@ object ExportHelper {
         entries: List<ExpenseEntry>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("تقرير المصروفات - Mg Reg 0.12.0", "", "", "", ""))
+        rows.add(listOf("تقرير المصروفات - Mg Reg 0.12.6", "", "", "", ""))
         rows.add(listOf("البند", group.title, "إجمالي المصروفات", repo.formatNumber(total), ""))
         rows.add(listOf("", "", "", "", ""))
         rows.add(listOf("م", "العملية", "المبلغ", "التاريخ", "وقت التسجيل"))
@@ -255,7 +256,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Expenses_Report", rows)
-        val safeName = "Mg_Reg_0.12.0_Expenses_${group.title.replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.12.6_Expenses_${group.title.replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -273,7 +274,7 @@ object ExportHelper {
         entries: List<ExpenseEntry>
     ): String {
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "فاتورة وتقرير المصروفات: ${group.title} - Mg Reg 0.12.0",
+            reportTitle = "فاتورة وتقرير المصروفات: ${group.title} - Mg Reg 0.12.6",
             summaryLines = listOf(
                 "إجمالي المصروفات التراكمي: ${repo.formatNumber(total)}  |  عدد العمليات: ${entries.size}"
             ),
@@ -287,7 +288,97 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.0_Expenses_${group.title.replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.12.6_Expenses_${group.title.replace(" ", "_")}.pdf"
+        return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
+    }
+
+    fun exportDebtPersonXlsx(
+        context: Context,
+        repo: LedgerRepository,
+        personName: String,
+        records: List<DebtRecord>
+    ): String {
+        val totalOrig = records.sumOf { it.originalAmount }
+        val totalPaid = records.sumOf { it.paidAmount }
+        val totalRem = records.sumOf { it.remainingAmount }
+
+        val rows = mutableListOf<List<String>>()
+        rows.add(listOf("كشف حساب وسجل سداد: $personName", "", "", "", "", ""))
+        rows.add(
+            listOf(
+                "إجمالي الأصلي", repo.formatNumber(totalOrig),
+                "إجمالي المسدد", repo.formatNumber(totalPaid),
+                "إجمالي المتبقي", repo.formatNumber(totalRem)
+            )
+        )
+        rows.add(listOf("", "", "", "", "", ""))
+        rows.add(listOf("الفئة", "الأصلي", "المسدد", "المتبقي", "التاريخ", "الملاحظات وسجل السداد"))
+
+        records.forEach { r ->
+            val catLabel = if (r.category == "LENT") "لنا" else "علينا"
+            val details = buildList {
+                if (r.note.isNotBlank()) add("ملاحظة: ${r.note}")
+                if (r.editHistory.isNotBlank()) add(r.editHistory.replace("\n", " | "))
+            }.joinToString(" // ")
+
+            rows.add(
+                listOf(
+                    catLabel,
+                    repo.formatNumber(r.originalAmount),
+                    repo.formatNumber(r.paidAmount),
+                    repo.formatNumber(r.remainingAmount),
+                    r.dateText,
+                    details
+                )
+            )
+        }
+
+        val bytes = buildXlsxBytes("Debts_$personName", rows)
+        val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.xlsx"
+        return saveToConfiguredDestination(
+            context,
+            repo,
+            safeName,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            bytes
+        )
+    }
+
+    fun exportDebtPersonPdf(
+        context: Context,
+        repo: LedgerRepository,
+        personName: String,
+        records: List<DebtRecord>
+    ): String {
+        val totalOrig = records.sumOf { it.originalAmount }
+        val totalPaid = records.sumOf { it.paidAmount }
+        val totalRem = records.sumOf { it.remainingAmount }
+
+        val summaryLines = mutableListOf(
+            "الأصلي: ${repo.formatNumber(totalOrig)}  |  المسدد: ${repo.formatNumber(totalPaid)}  |  المتبقي: ${repo.formatNumber(totalRem)}"
+        )
+        records.forEach { r ->
+            val historyLines = r.editHistory.lines().filter { it.isNotBlank() }
+            if (r.note.isNotBlank()) summaryLines.add("• ملاحظة (${r.dateText}): ${r.note}")
+            historyLines.takeLast(4).forEach { line -> summaryLines.add(line) }
+        }
+
+        val pdfBytes = buildArabicReportPdf(
+            reportTitle = "كشف حساب وسجل سداد: $personName - Mg Reg",
+            summaryLines = summaryLines,
+            tableHeaders = listOf("الفئة", "المبلغ", "المتبقي", "التاريخ"),
+            tableRows = records.map { r ->
+                val catLabel = if (r.category == "LENT") "لنا" else "علينا"
+                listOf(
+                    catLabel,
+                    repo.formatNumber(r.originalAmount),
+                    repo.formatNumber(r.remainingAmount),
+                    r.dateText
+                )
+            }
+        )
+
+        val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -638,95 +729,3 @@ object ExportHelper {
         }
     }
 }
-
-fun exportDebtPersonXlsx(
-    context: Context,
-    repo: LedgerRepository,
-    personName: String,
-    records: List<DebtRecord>
-): String {
-    val totalOrig = records.sumOf { it.originalAmount }
-    val totalPaid = records.sumOf { it.paidAmount }
-    val totalRem = records.sumOf { it.remainingAmount }
-
-    val rows = mutableListOf<List<String>>()
-    rows.add(listOf("كشف حساب وسجل سداد: $personName", "", "", "", "", ""))
-    rows.add(
-        listOf(
-            "إجمالي الأصلي", repo.formatNumber(totalOrig),
-            "إجمالي المسدد", repo.formatNumber(totalPaid),
-            "إجمالي المتبقي", repo.formatNumber(totalRem)
-        )
-    )
-    rows.add(listOf("", "", "", "", "", ""))
-    rows.add(listOf("الفئة", "الأصلي", "المسدد", "المتبقي", "التاريخ", "الملاحظات وسجل السداد"))
-
-    records.forEach { r ->
-        val catLabel = if (r.category == "LENT") "لنا" else "علينا"
-        val details = buildList {
-            if (r.note.isNotBlank()) add("ملاحظة: ${r.note}")
-            if (r.editHistory.isNotBlank()) add(r.editHistory.replace("\n", " | "))
-        }.joinToString(" // ")
-
-        rows.add(
-            listOf(
-                catLabel,
-                repo.formatNumber(r.originalAmount),
-                repo.formatNumber(r.paidAmount),
-                repo.formatNumber(r.remainingAmount),
-                r.dateText,
-                details
-            )
-        )
-    }
-
-    val bytes = buildXlsxBytes("Debts_$personName", rows)
-    val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.xlsx"
-    return saveToConfiguredDestination(
-        context,
-        repo,
-        safeName,
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        bytes
-    )
-}
-
-fun exportDebtPersonPdf(
-    context: Context,
-    repo: LedgerRepository,
-    personName: String,
-    records: List<DebtRecord>
-): String {
-    val totalOrig = records.sumOf { it.originalAmount }
-    val totalPaid = records.sumOf { it.paidAmount }
-    val totalRem = records.sumOf { it.remainingAmount }
-
-    val summaryLines = mutableListOf(
-        "الأصلي: ${repo.formatNumber(totalOrig)}  |  المسدد: ${repo.formatNumber(totalPaid)}  |  المتبقي: ${repo.formatNumber(totalRem)}"
-    )
-    records.forEach { r ->
-        val historyLines = r.editHistory.lines().filter { it.isNotBlank() }
-        if (r.note.isNotBlank()) summaryLines.add("• ملاحظة (${r.dateText}): ${r.note}")
-        historyLines.takeLast(4).forEach { line -> summaryLines.add(line) }
-    }
-
-    val pdfBytes = buildArabicReportPdf(
-        reportTitle = "كشف حساب وسجل سداد: $personName - Mg Reg",
-        summaryLines = summaryLines,
-        tableHeaders = listOf("الفئة", "المبلغ", "المتبقي", "التاريخ"),
-        tableRows = records.map { r ->
-            val catLabel = if (r.category == "LENT") "لنا" else "علينا"
-            listOf(
-                catLabel,
-                repo.formatNumber(r.originalAmount),
-                repo.formatNumber(r.remainingAmount),
-                r.dateText
-            )
-        }
-    )
-
-    val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
-    return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
-}
-
-
