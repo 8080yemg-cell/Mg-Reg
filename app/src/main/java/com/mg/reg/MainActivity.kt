@@ -3,13 +3,13 @@ package com.mg.reg
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputType
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
-import androidx.core.content.res.ResourcesCompat
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -23,6 +23,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -83,7 +84,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val input = contentResolver.openInputStream(uri)
                     val text = BufferedReader(InputStreamReader(input)).use { it.readText() }
-                    if (repo.importFullBackupJson(text)) {
+                    if (repo.importBackupJson(text)) {
                         Toast.makeText(this, "تمت استعادة النسخة الاحتياطية بنجاح", Toast.LENGTH_LONG).show()
                         navigateToHome()
                     } else {
@@ -138,7 +139,6 @@ class MainActivity : AppCompatActivity() {
         tvBottomHint = findViewById(R.id.tvBottomHint)
 
         tvHeaderDate.text = repo.getTodayFormatted()
-
         applyAccentColor()
 
         val navView = findViewById<NavigationView>(R.id.navigationView)
@@ -284,7 +284,7 @@ class MainActivity : AppCompatActivity() {
                             Thread {
                                 try {
                                     val json = GoogleDriveSyncHelper.downloadBackup(this, account)
-                                    val ok = repo.importFullBackupJson(json)
+                                    val ok = repo.importBackupJson(json)
                                     runOnUiThread {
                                         if (ok) {
                                             Toast.makeText(this, "تمت استعادة البيانات من Google Drive بنجاح", Toast.LENGTH_LONG).show()
@@ -505,7 +505,6 @@ class MainActivity : AppCompatActivity() {
         ).show()
     }
 
-
     private fun showSaveFolderDialog() {
         val currentUri = repo.getBackupTreeUri()
         val currentLabel = if (currentUri.isBlank()) {
@@ -569,56 +568,7 @@ class MainActivity : AppCompatActivity() {
             .showWhiteButtons()
     }
 
-    private class CustomTypefaceSpan(private val customTypeface: Typeface) :
-    android.text.style.MetricAffectingSpan() {
-    override fun updateDrawState(tp: android.text.TextPaint) {
-        apply(tp)
-    }
-
-    override fun updateMeasureState(tp: android.text.TextPaint) {
-        apply(tp)
-    }
-
-    private fun apply(paint: android.text.TextPaint) {
-        val oldStyle = paint.typeface?.style ?: Typeface.NORMAL
-        val fake = oldStyle and customTypeface.style.inv()
-        if (fake and Typeface.BOLD != 0) paint.isFakeBoldText = true
-        if (fake and Typeface.ITALIC != 0) paint.textSkewX = -0.25f
-        paint.typeface = customTypeface
-    }
-}
-
-private fun loadLaurenTypeface(): Typeface {
-    val fromRes = try {
-        val resId = resources.getIdentifier("lauren", "font", packageName)
-        if (resId != 0) androidx.core.content.res.ResourcesCompat.getFont(this, resId) else null
-    } catch (_: Exception) {
-        null
-    }
-    if (fromRes != null) return fromRes
-
-    return try {
-        Typeface.createFromAsset(assets, "fonts/lauren.ttf")
-    } catch (_: Exception) {
-        Typeface.create("cursive", Typeface.BOLD_ITALIC)
-    }
-}
-
-private fun applyLaurenSpan(spannable: SpannableString, target: String, laurenFace: Typeface) {
-    var start = spannable.toString().indexOf(target)
-    while (start >= 0) {
-        val end = start + target.length
-        spannable.setSpan(
-            CustomTypefaceSpan(laurenFace),
-            start,
-            end,
-            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-        start = spannable.toString().indexOf(target, end)
-    }
-}
-
-private class CustomTypefaceSpan(private val customTypeface: Typeface) : MetricAffectingSpan() {
+    private class CustomTypefaceSpan(private val customTypeface: Typeface) : MetricAffectingSpan() {
         override fun updateDrawState(tp: TextPaint) {
             apply(tp)
         }
