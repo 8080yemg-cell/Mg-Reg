@@ -310,14 +310,11 @@ class CumulativeExpensesFragment : Fragment(), HierarchicalBackHandler {
                     getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
                     getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.WHITE)
                 }
-                show()
+                show(etAmount.requestFocus())
             }
     }
 
-    etAmount.requestFocus()
-val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
-    as? android.view.inputmethod.InputMethodManager
-imm?.showSoftInput(etAmount, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+ 
 
     private fun openContinuousAddOrEditDialog(group: ExpenseGroup, existingEntry: ExpenseEntry?) {
         val box = LinearLayout(requireContext()).apply {
@@ -384,7 +381,7 @@ imm?.showSoftInput(etAmount, android.view.inputmethod.InputMethodManager.SHOW_IM
                 val rawTitle = etTitle.text.toString().trim()
                 val amount = etAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
                 if (amount <= 0.0) {
-                    Toast.makeText(requireContext(), "أدخل المبلغ", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "أدخل المبلغ", Toast.LENGTH_SHORT).show(etAmount.requestFocus())
                     return false
                 }
                 val currentEntriesCount = repo.getEntriesForGroup(group.id).size
