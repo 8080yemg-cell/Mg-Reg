@@ -29,6 +29,7 @@ jobs:
       - name: Configure Android SDK environment
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          chmod +x gradlew
 
       - name: Decode Keystore if provided
         env:
@@ -43,15 +44,18 @@ jobs:
 
       - name: Build Debug APK & Name as Mg Reg 0.12.6.apk
         run: |
-          gradle assembleDebug
-          APK_DEBUG=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          ./gradlew assembleDebug --stacktrace
+          APK_DEBUG=$(find app/build/outputs/apk/debug -name "*.apk" ! -name "*Mg Reg 0.12.6.apk" | head -n 1)
           if [ -n "$APK_DEBUG" ] && [ -f "$APK_DEBUG" ]; then
             cp "$APK_DEBUG" "app/build/outputs/apk/debug/Mg Reg 0.12.6.apk"
           fi
 
       - name: Print APK SHA-1 Fingerprint
         run: |
-          APK_PATH=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          APK_PATH="app/build/outputs/apk/debug/Mg Reg 0.12.6.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          fi
           echo "Inspecting APK: ${APK_PATH:-NONE}"
           if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
             echo "APK not found"
@@ -67,12 +71,12 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle assembleRelease \
+          ./gradlew assembleRelease --stacktrace \
             -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          APK_REL=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          APK_REL=$(find app/build/outputs/apk/release -name "*.apk" ! -name "*Mg Reg 0.12.6-release.apk" | head -n 1)
           if [ -n "$APK_REL" ] && [ -f "$APK_REL" ]; then
             cp "$APK_REL" "app/build/outputs/apk/release/Mg Reg 0.12.6-release.apk"
           fi
