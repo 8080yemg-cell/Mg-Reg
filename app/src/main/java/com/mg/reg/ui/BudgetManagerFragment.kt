@@ -310,6 +310,12 @@ class BudgetManagerFragment : Fragment(), HierarchicalBackHandler {
                 }
             }
 
+            etAmount.requestFocus()
+val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+    as? android.view.inputmethod.InputMethodManager
+imm?.showSoftInput(etAmount, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+
+
             val leftCol = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
