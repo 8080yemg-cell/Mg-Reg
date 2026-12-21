@@ -345,3 +345,46 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             }
     }
 }
+
+val etPaymentAmount = EditText(requireContext()).apply {
+    hint = "مبلغ الدفعة"
+    inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+    setTextColor(Color.WHITE)
+    setHintTextColor(Color.LTGRAY)
+}
+
+val etPaymentNote = EditText(requireContext()).apply {
+    hint = "ملاحظة عند السداد (اختياري)"
+    inputType = InputType.TYPE_CLASS_TEXT
+    setTextColor(Color.WHITE)
+    setHintTextColor(Color.LTGRAY)
+}
+
+val layout = LinearLayout(requireContext()).apply {
+    orientation = LinearLayout.VERTICAL
+    setPadding(36, 20, 36, 8)
+    addView(etPaymentAmount)
+    addView(etPaymentNote)
+}
+
+// داخل زر التأكيد عند الحفظ:
+val amount = etPaymentAmount.text.toString().toDoubleOrNull() ?: 0.0
+val noteText = etPaymentNote.text.toString().trim()
+val stamp = repo.getCurrentSystemTimestamp()
+val notePart = if (noteText.isNotEmpty()) " — ملاحظة: $noteText" else ""
+val paymentLog = "• سداد دفعة (${repo.formatNumber(amount)}) في $stamp$notePart"
+val updatedHistory = if (record.editHistory.isBlank()) {
+    paymentLog
+} else {
+    "${record.editHistory}\n$paymentLog"
+}
+val updatedNote = when {
+    noteText.isEmpty() -> record.note
+    record.note.isBlank() -> noteText
+    else -> "${record.note} | $noteText"
+}
+val updatedRecord = record.copy(
+    paidAmount = record.paidAmount + amount,
+    note = updatedNote,
+    editHistory = updatedHistory
+)
