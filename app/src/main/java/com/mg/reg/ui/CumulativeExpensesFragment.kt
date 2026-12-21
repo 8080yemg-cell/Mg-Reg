@@ -310,7 +310,7 @@ class CumulativeExpensesFragment : Fragment(), HierarchicalBackHandler {
                     getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
                     getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.WHITE)
                 }
-                show(etAmount.requestFocus())
+                show()
             }
     }
 
@@ -381,7 +381,7 @@ class CumulativeExpensesFragment : Fragment(), HierarchicalBackHandler {
                 val rawTitle = etTitle.text.toString().trim()
                 val amount = etAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
                 if (amount <= 0.0) {
-                    Toast.makeText(requireContext(), "أدخل المبلغ", Toast.LENGTH_SHORT).show(etAmount.requestFocus())
+                    Toast.makeText(requireContext(), "أدخل المبلغ", Toast.LENGTH_SHORT).show()
                     return false
                 }
                 val currentEntriesCount = repo.getEntriesForGroup(group.id).size
