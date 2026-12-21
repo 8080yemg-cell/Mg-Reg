@@ -3,9 +3,14 @@ package com.mg.reg
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
-import android.view.View
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -108,7 +113,7 @@ class MainActivity : AppCompatActivity() {
         val isInitialized = prefs.getBoolean("theme_initialized_v0100", false)
         val activeMode = if (!isInitialized) {
             prefs.edit().putBoolean("theme_initialized_v0100", true).apply()
-            val defaultMode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) 0 else 2
+            val defaultMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) 0 else 2
             repo.setThemeMode(defaultMode)
             defaultMode
         } else {
@@ -314,7 +319,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (isUnlocked) return
 
-        mainContentRoot.visibility = View.INVISIBLE
+        mainContentRoot.visibility = android.view.View.INVISIBLE
 
         if (bio) {
             showBiometricPrompt(fallbackToPin = pin.isNotEmpty())
@@ -332,7 +337,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
                     isUnlocked = true
-                    mainContentRoot.visibility = View.VISIBLE
+                    mainContentRoot.visibility = android.view.View.VISIBLE
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -368,7 +373,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("فتح") { _, _ ->
                 if (etPin.text.toString() == repo.getAppPin()) {
                     isUnlocked = true
-                    mainContentRoot.visibility = View.VISIBLE
+                    mainContentRoot.visibility = android.view.View.VISIBLE
                 } else {
                     Toast.makeText(this, "رمز المرور غير صحيح", Toast.LENGTH_SHORT).show()
                     showPinUnlockDialog()
@@ -563,34 +568,40 @@ class MainActivity : AppCompatActivity() {
             .showWhiteButtons()
     }
 
+    private fun applyScriptSpan(spannable: SpannableString, target: String) {
+        val start = spannable.toString().indexOf(target)
+        if (start < 0) return
+        val end = start + target.length
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val scriptFace = Typeface.create("cursive", Typeface.BOLD_ITALIC)
+            spannable.setSpan(
+                TypefaceSpan(scriptFace),
+                start,
+                end,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        } else {
+            spannable.setSpan(
+                StyleSpan(Typeface.BOLD_ITALIC),
+                start,
+                end,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+    }
+
     private fun showAboutDialog() {
         val fullText = "تطبيق Mg Reg لإدارة الحسابات اليومية والمبالغ المخصصة والمشتريات والمصروفات والديون.\n\nرقم الإصدار: 0.12.6\nالمطور: MagedAlfaqih"
-        val spannable = android.text.SpannableString(fullText)
-        val scriptFace = android.graphics.Typeface.create("cursive", android.graphics.Typeface.BOLD_ITALIC)
-        val appStart = fullText.indexOf("Mg Reg")
-        if (appStart >= 0) {
-            spannable.setSpan(
-                android.text.style.TypefaceSpan(scriptFace),
-                appStart,
-                appStart + "Mg Reg".length,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        val devStart = fullText.indexOf("MagedAlfaqih")
-        if (devStart >= 0) {
-            spannable.setSpan(
-                android.text.style.TypefaceSpan(scriptFace),
-                devStart,
-                devStart + "MagedAlfaqih".length,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
+        val spannable = SpannableString(fullText)
+        applyScriptSpan(spannable, "Mg Reg")
+        applyScriptSpan(spannable, "MagedAlfaqih")
+
         val tvMsg = TextView(this).apply {
             text = spannable
             setPadding(48, 28, 48, 12)
             textSize = 15f
             setTextColor(Color.WHITE)
-            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
         AlertDialog.Builder(this)
             .setTitle("حول تطبيق Mg Reg")
