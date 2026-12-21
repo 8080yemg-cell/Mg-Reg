@@ -314,6 +314,11 @@ class CumulativeExpensesFragment : Fragment(), HierarchicalBackHandler {
             }
     }
 
+    etAmount.requestFocus()
+val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+    as? android.view.inputmethod.InputMethodManager
+imm?.showSoftInput(etAmount, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+
     private fun openContinuousAddOrEditDialog(group: ExpenseGroup, existingEntry: ExpenseEntry?) {
         val box = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
