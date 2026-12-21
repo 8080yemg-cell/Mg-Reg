@@ -618,23 +618,72 @@ private fun applyLaurenSpan(spannable: SpannableString, target: String, laurenFa
     }
 }
 
-private fun showAboutDialog() {
-    val fullText =
-        "تطبيق Mg Reg لإدارة الحسابات اليومية والمبالغ المخصصة والمشتريات والمصروفات والديون.\n\nرقم الإصدار: 0.12.6\nالمطور: MagedAlfaqih"
-    val spannable = SpannableString(fullText)
-    val laurenFace = loadLaurenTypeface()
-    applyLaurenSpan(spannable, "Mg Reg", laurenFace)
-    applyLaurenSpan(spannable, "MagedAlfaqih", laurenFace)
+private class CustomTypefaceSpan(private val customTypeface: Typeface) : MetricAffectingSpan() {
+        override fun updateDrawState(tp: TextPaint) {
+            apply(tp)
+        }
 
-    val tvMsg = TextView(this).apply {
-        text = spannable
-        setPadding(48, 28, 48, 12)
-        textSize = 15f
-        setTextColor(Color.WHITE)
+        override fun updateMeasureState(tp: TextPaint) {
+            apply(tp)
+        }
+
+        private fun apply(paint: TextPaint) {
+            val oldStyle = paint.typeface?.style ?: Typeface.NORMAL
+            val fake = oldStyle and customTypeface.style.inv()
+            if (fake and Typeface.BOLD != 0) paint.isFakeBoldText = true
+            if (fake and Typeface.ITALIC != 0) paint.textSkewX = -0.25f
+            paint.typeface = customTypeface
+        }
     }
-    AlertDialog.Builder(this)
-        .setTitle("حول تطبيق Mg Reg")
-        .setView(tvMsg)
-        .setPositiveButton("موافق", null)
-        .showWhiteButtons()
+
+    private fun loadLaurenTypeface(): Typeface {
+        val fromRes = try {
+            val resId = resources.getIdentifier("lauren", "font", packageName)
+            if (resId != 0) ResourcesCompat.getFont(this, resId) else null
+        } catch (_: Exception) {
+            null
+        }
+        if (fromRes != null) return fromRes
+
+        return try {
+            Typeface.createFromAsset(assets, "fonts/lauren.ttf")
+        } catch (_: Exception) {
+            Typeface.create("cursive", Typeface.BOLD_ITALIC)
+        }
+    }
+
+    private fun applyLaurenSpan(spannable: SpannableString, target: String, laurenFace: Typeface) {
+        var start = spannable.toString().indexOf(target)
+        while (start >= 0) {
+            val end = start + target.length
+            spannable.setSpan(
+                CustomTypefaceSpan(laurenFace),
+                start,
+                end,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            start = spannable.toString().indexOf(target, end)
+        }
+    }
+
+    private fun showAboutDialog() {
+        val fullText =
+            "تطبيق Mg Reg لإدارة الحسابات اليومية والمبالغ المخصصة والمشتريات والمصروفات والديون.\n\nرقم الإصدار: 0.12.6\nالمطور: MagedAlfaqih"
+        val spannable = SpannableString(fullText)
+        val laurenFace = loadLaurenTypeface()
+        applyLaurenSpan(spannable, "Mg Reg", laurenFace)
+        applyLaurenSpan(spannable, "MagedAlfaqih", laurenFace)
+
+        val tvMsg = TextView(this).apply {
+            text = spannable
+            setPadding(48, 28, 48, 12)
+            textSize = 15f
+            setTextColor(Color.WHITE)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("حول تطبيق Mg Reg")
+            .setView(tvMsg)
+            .setPositiveButton("موافق", null)
+            .showWhiteButtons()
+    }
 }
