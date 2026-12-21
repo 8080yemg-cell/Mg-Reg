@@ -11,6 +11,7 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -83,7 +84,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val input = contentResolver.openInputStream(uri)
                     val text = BufferedReader(InputStreamReader(input)).use { it.readText() }
-                    if repo.importBackupJson {
+                    if (repo.importBackupJson(text)) {
                         Toast.makeText(this, "تمت استعادة النسخة الاحتياطية بنجاح", Toast.LENGTH_LONG).show()
                         navigateToHome()
                     } else {
@@ -284,7 +285,7 @@ class MainActivity : AppCompatActivity() {
                             Thread {
                                 try {
                                     val json = GoogleDriveSyncHelper.downloadBackup(this, account)
-                                    val ok = repo.importBackupJson 
+                                    val ok = repo.importBackupJson(json)
                                     runOnUiThread {
                                         if (ok) {
                                             Toast.makeText(this, "تمت استعادة البيانات من Google Drive بنجاح", Toast.LENGTH_LONG).show()
@@ -319,7 +320,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (isUnlocked) return
 
-        mainContentRoot.visibility = android.view.View.INVISIBLE
+        mainContentRoot.visibility = View.INVISIBLE
 
         if (bio) {
             showBiometricPrompt(fallbackToPin = pin.isNotEmpty())
@@ -337,7 +338,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
                     isUnlocked = true
-                    mainContentRoot.visibility = android.view.View.VISIBLE
+                    mainContentRoot.visibility = View.VISIBLE
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -373,7 +374,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("فتح") { _, _ ->
                 if (etPin.text.toString() == repo.getAppPin()) {
                     isUnlocked = true
-                    mainContentRoot.visibility = android.view.View.VISIBLE
+                    mainContentRoot.visibility = View.VISIBLE
                 } else {
                     Toast.makeText(this, "رمز المرور غير صحيح", Toast.LENGTH_SHORT).show()
                     showPinUnlockDialog()
