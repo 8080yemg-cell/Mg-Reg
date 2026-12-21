@@ -552,6 +552,32 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
 }
 ```[cite: 2, 4]
 
+val nowCal = Calendar.getInstance()
+val isSameDay = targetYear == nowCal.get(Calendar.YEAR) &&
+    targetMonth == (nowCal.get(Calendar.MONTH) + 1) &&
+    targetDay == nowCal.get(Calendar.DAY_OF_MONTH)
+
+TaskReminderScheduler.scheduleForTask(requireContext(), tx)
+
+if (cbSystemAlarm.isChecked) {
+    if (isSameDay) {
+        val launched = TaskReminderScheduler.launchSystemAlarm(requireContext(), tx)
+        if (!launched) {
+            Toast.makeText(
+                requireContext(),
+                "تعذر فتح تطبيق المنبه على هذا الجهاز",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    } else {
+        Toast.makeText(
+            requireContext(),
+            "تم ضبط التنبيه في التاريخ المختار ($finalDate)؛ منبه الساعة النظامي متاح لليوم نفسه فقط",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+}
+
 ### التحقق السريع
 * تأكد من عدم وجود أي مرجع قديم لـ `etFrom` أو `etTo` أو `etAmount` في أي مكان آخر داخل `DailyEntryFragment.kt`[cite: 2, 4].
 * عند فتح النافذة، يجب أن تظهر بالترتيب: العنوان، صف «من / إلى»، زر التاريخ، سطر التنبيهات، زر «+ إضافة تذكير مخصص»، ثم خيار المنبه[cite: 4].
