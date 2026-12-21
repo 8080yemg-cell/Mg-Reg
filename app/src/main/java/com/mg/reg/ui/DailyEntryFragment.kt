@@ -550,4 +550,3 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
         }
     }
 }
-}
