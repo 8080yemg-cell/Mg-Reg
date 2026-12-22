@@ -84,7 +84,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val input = contentResolver.openInputStream(uri)
                     val text = BufferedReader(InputStreamReader(input)).use { it.readText() }
-                    if (repo.importBackupJson(text)) {
+                    if repo.importFullBackupJson(text)) {
                         Toast.makeText(this, "تمت استعادة النسخة الاحتياطية بنجاح", Toast.LENGTH_LONG).show()
                         navigateToHome()
                     } else {
@@ -284,7 +284,7 @@ class MainActivity : AppCompatActivity() {
                             Thread {
                                 try {
                                     val json = GoogleDriveSyncHelper.downloadBackup(this, account)
-                                    val ok = repo.importBackupJson(json)
+                                    val ok = repo.importFullBackupJson(json)
                                     runOnUiThread {
                                         if (ok) {
                                             Toast.makeText(this, "تمت استعادة البيانات من Google Drive بنجاح", Toast.LENGTH_LONG).show()
