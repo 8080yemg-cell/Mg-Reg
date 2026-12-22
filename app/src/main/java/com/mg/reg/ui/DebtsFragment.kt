@@ -370,8 +370,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                     note = note,
                     editHistory = initialHistory
                 )
-                val updated = repo.getAllDebts().toMutableList().apply { add(newRecord) }
-                repo.saveDebtsList(updated)
+                repo.upsertDebt(newRecord)
                 refresh()
             }
             .setNegativeButton("إلغاء", null)
@@ -438,8 +437,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                     editHistory = updatedHistory
                 )
 
-                val list = repo.getAllDebts().map { if (it.id == record.id) updatedRecord else it }
-                repo.saveDebtsList(list)
+               repo.upsertDebt(updatedRecord)
                 refresh()
                 Toast.makeText(ctx, "تم تسجيل الدفعة وتحديث السجل", Toast.LENGTH_SHORT).show()
             }
