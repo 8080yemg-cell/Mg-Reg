@@ -78,13 +78,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    private val restorePickerLauncher =
+   private val restorePickerLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
                 try {
                     val input = contentResolver.openInputStream(uri)
                     val text = BufferedReader(InputStreamReader(input)).use { it.readText() }
-                    if repo.importFullBackupJson(text)) {
+                    if (repo.importFullBackupJson(text)) {
                         Toast.makeText(this, "تمت استعادة النسخة الاحتياطية بنجاح", Toast.LENGTH_LONG).show()
                         navigateToHome()
                     } else {
