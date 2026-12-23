@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -13,40 +14,48 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import com.mg.reg.MainActivity
 import com.mg.reg.data.LedgerRepository
 import com.mg.reg.models.DebtRecord
 import com.mg.reg.utils.ExportHelper
-import java.util.Locale
 
 class DebtsFragment : Fragment(), HierarchicalBackHandler {
 
     private lateinit var repo: LedgerRepository
     private lateinit var rootLayout: LinearLayout
-    private lateinit var tvSummary: TextView
-    private lateinit var personsContainer: LinearLayout
+
+    private lateinit var sectionPickerContainer: LinearLayout
+    private lateinit var sectionListContainer: LinearLayout
     private lateinit var detailContainer: LinearLayout
+
+    private lateinit var tvSectionTitle: TextView
+    private lateinit var tvSectionTotal: TextView
+    private lateinit var personsContainer: LinearLayout
+
     private lateinit var tvDetailTitle: TextView
     private lateinit var detailTable: TableLayout
-    private lateinit var btnBackToPersons: Button
-    private lateinit var btnExportPersonExcel: Button
-    private lateinit var btnExportPersonPdf: Button
 
+    private var selectedCategory: String? = null // "LENT" or "OWED"
     private var selectedPerson: String? = null
 
     override fun handleHierarchicalBack(): Boolean {
-        return if (selectedPerson != null) {
-            selectedPerson = null
-            refresh()
-            true
-        } else {
-            false
+        return when {
+            selectedPerson != null -> {
+                selectedPerson = null
+                refresh()
+                true
+            }
+            selectedCategory != null -> {
+                selectedCategory = null
+                refresh()
+                true
+            }
+            else -> false
         }
     }
 
@@ -57,49 +66,178 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
     ): View {
         repo = LedgerRepository(requireContext())
         val accent = Color.parseColor(repo.getAccentColorHex())
-        val cardColor = Color.parseColor(repo.getCardColorHex())
 
         rootLayout = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(16, 16, 16, 24)
         }
 
-        val topButtons = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.HORIZONTAL
+        buildSectionPicker()
+        buildSectionList(accent)
+        buildDetailView(accent)
+
+        rootLayout.addView(sectionPickerContainer)
+        rootLayout.addView(sectionListContainer)
+        rootLayout.addView(detailContainer)
+
+        refresh()
+        return rootLayout
+    }
+
+    private fun buildSectionPicker() {
+        sectionPickerContainer = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(8, 28, 8, 16)
         }
 
-        val btnAddDebt = Button(requireContext()).apply {
-            text = "+ إضافة دين جديد"
-            setBackgroundColor(accent)
-            setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = 6
-            }
-            setOnClickListener { openAddDebtDialog() }
-        }
-
-        topButtons.addView(btnAddDebt)
-        rootLayout.addView(topButtons)
-
-        tvSummary = TextView(requireContext()).apply {
-            textSize = 14f
+        sectionPickerContainer.addView(TextView(requireContext()).apply {
+            text = "اختر قسم الديون"
+            textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(8, 14, 8, 12)
+            setTextColor(resolveForegroundColor())
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 24)
+        })
+
+        sectionPickerContainer.addView(
+            makePickerCard(
+                title = "ديون (أشخاص قمت بتديينهم)",
+                subtitle = "مبالغ مالية لك عند الآخرين",
+                bgColor = Color.parseColor("#1E8E6E")
+            ).apply {
+                setOnClickListener {
+                    selectedCategory = "LENT"
+                    selectedPerson = null
+                    refresh()
+                }
+            }
+        )
+
+        sectionPickerContainer.addView(
+            makePickerCard(
+                title = "الالتزامات (أشخاص أنا مدين لهم)",
+                subtitle = "مبالغ مالية مستحقة عليك للآخرين",
+                bgColor = Color.parseColor("#C94A4A")
+            ).apply {
+                setOnClickListener {
+                    selectedCategory = "OWED"
+                    selectedPerson = null
+                    refresh()
+                }
+            }
+        )
+    }
+
+    private fun makePickerCard(title: String, subtitle: String, bgColor: Int): LinearLayout {
+        return LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(24, 36, 24, 36)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 40f
+                setColor(bgColor)
+                setStroke(3, Color.parseColor("#A7F3D0"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 20 }
+
+            addView(TextView(requireContext()).apply {
+                text = title
+                textSize = 19f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(requireContext()).apply {
+                text = subtitle
+                textSize = 14f
+                setTextColor(Color.parseColor("#F1F5F9"))
+                gravity = Gravity.CENTER
+                setPadding(0, 8, 0, 0)
+            })
         }
-        rootLayout.addView(tvSummary)
+    }
+
+    private fun buildSectionList(accent: Int) {
+        sectionListContainer = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+
+        tvSectionTitle = TextView(requireContext()).apply {
+            textSize = 18f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(4, 4, 4, 12)
+        }
+        sectionListContainer.addView(tvSectionTitle)
+
+        tvSectionTotal = TextView(requireContext()).apply {
+            textSize = 18f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(22, 20, 22, 20)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 14 }
+        }
+        sectionListContainer.addView(tvSectionTotal)
+
+        val btnAddPerson = Button(requireContext()).apply {
+            text = "+ إضافة شخص / سجل جديد"
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(16, 22, 16, 22)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 48f
+                setColor(Color.parseColor("#1E8E6E"))
+                setStroke(2, Color.parseColor("#6EE7B7"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 16 }
+            setOnClickListener {
+                selectedCategory?.let { cat -> openAddOrEditDebtDialog(existing = null, defaultCategory = cat) }
+            }
+        }
+        sectionListContainer.addView(btnAddPerson)
 
         personsContainer = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
         }
-        rootLayout.addView(personsContainer)
+        sectionListContainer.addView(personsContainer)
 
+        val btnSwitchSection = Button(requireContext()).apply {
+            text = "تبديل القسم"
+            setBackgroundColor(accent)
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 10 }
+            setOnClickListener {
+                selectedCategory = null
+                refresh()
+            }
+        }
+        sectionListContainer.addView(btnSwitchSection)
+    }
+
+    private fun buildDetailView(accent: Int) {
         detailContainer = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
 
         tvDetailTitle = TextView(requireContext()).apply {
-            textSize = 16f
+            textSize = 17f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(4, 8, 4, 10)
         }
@@ -107,10 +245,10 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
 
         val detailActions = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 0, 0, 10)
+            setPadding(0, 0, 0, 12)
         }
 
-        btnBackToPersons = Button(requireContext()).apply {
+        val btnBackToPersons = Button(requireContext()).apply {
             text = "← قائمة الأشخاص"
             setBackgroundColor(Color.parseColor("#334155"))
             setTextColor(Color.WHITE)
@@ -123,9 +261,9 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             }
         }
 
-        btnExportPersonExcel = Button(requireContext()).apply {
-            text = "Excel"
-            setBackgroundColor(cardColor)
+        val btnExportPersonExcel = Button(requireContext()).apply {
+            text = "EXCEL"
+            setBackgroundColor(Color.parseColor("#1E8E6E"))
             setTextColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = 6
@@ -133,7 +271,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             setOnClickListener { exportSelectedPersonExcel() }
         }
 
-        btnExportPersonPdf = Button(requireContext()).apply {
+        val btnExportPersonPdf = Button(requireContext()).apply {
             text = "PDF"
             setBackgroundColor(accent)
             setTextColor(Color.WHITE)
@@ -150,64 +288,93 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             isStretchAllColumns = true
         }
         detailContainer.addView(detailTable)
-
-        rootLayout.addView(detailContainer)
-
-        refresh()
-        return rootLayout
     }
 
     private fun refresh() {
-        val all = repo.getAllDebts()
-        val lentRem = all.filter { it.category == "LENT" }.sumOf { it.remainingAmount }
-        val owedRem = all.filter { it.category == "OWED" }.sumOf { it.remainingAmount }
         val fg = resolveForegroundColor()
+        val all = repo.getAllDebts()
+        val cat = selectedCategory
 
-        tvSummary.setTextColor(fg)
-        tvDetailTitle.setTextColor(fg)
-        tvSummary.text =
-            "إجمالي لنا: ${repo.formatNumber(lentRem)}  |  إجمالي علينا: ${repo.formatNumber(owedRem)}"
+        if (cat == null) {
+            sectionPickerContainer.visibility = View.VISIBLE
+            sectionListContainer.visibility = View.GONE
+            detailContainer.visibility = View.GONE
+            (activity as? MainActivity)?.setToolbarTitle("الديون")
+            return
+        }
+
+        val isLent = cat == "LENT"
+        val sectionLabel = if (isLent) {
+            "ديون (أشخاص قمت بتديينهم)"
+        } else {
+            "الالتزامات (أشخاص أنا مدين لهم)"
+        }
+        val totalLabel = if (isLent) "إجمالي الديون التي لك:" else "إجمالي الديون التي عليك:"
+        val sectionColor = if (isLent) Color.parseColor("#1E8E6E") else Color.parseColor("#C94A4A")
+        val borderColor = if (isLent) Color.parseColor("#6EE7B7") else Color.parseColor("#FCA5A5")
+
+        val sectionRecords = all.filter { it.category == cat }
+        val totalRem = sectionRecords.sumOf { it.remainingAmount }
+
+        tvSectionTitle.text = sectionLabel
+        tvSectionTitle.setTextColor(fg)
+        tvSectionTotal.text = "$totalLabel   ${repo.formatNumber(totalRem)}"
+        tvSectionTotal.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 18f
+            setColor(sectionColor)
+            setStroke(3, borderColor)
+        }
+
+        (activity as? MainActivity)?.setToolbarTitle(sectionLabel)
 
         val person = selectedPerson
         if (person == null) {
+            sectionPickerContainer.visibility = View.GONE
+            sectionListContainer.visibility = View.VISIBLE
             detailContainer.visibility = View.GONE
-            personsContainer.visibility = View.VISIBLE
-            renderPersonsList(all)
+            renderPersonsList(sectionRecords, sectionColor, borderColor)
         } else {
-            personsContainer.visibility = View.GONE
+            sectionPickerContainer.visibility = View.GONE
+            sectionListContainer.visibility = View.GONE
             detailContainer.visibility = View.VISIBLE
-            renderPersonDetails(person, all.filter { it.personName == person })
+            tvDetailTitle.setTextColor(fg)
+            renderPersonDetails(person, sectionRecords.filter { it.personName == person })
         }
     }
 
-    private fun renderPersonsList(all: List<DebtRecord>) {
+    private fun renderPersonsList(records: List<DebtRecord>, accentColor: Int, borderColor: Int) {
         personsContainer.removeAllViews()
-        val grouped = all.groupBy { it.personName.trim().ifBlank { "بدون اسم" } }
-        val cardColor = Color.parseColor(repo.getCardColorHex())
+        val grouped = records.groupBy { it.personName.trim().ifBlank { "بدون اسم" } }
 
         if (grouped.isEmpty()) {
             personsContainer.addView(TextView(requireContext()).apply {
-                text = "لا توجد سجلات ديون بعد."
+                text = "لا توجد سجلات في هذا القسم بعد."
                 setTextColor(resolveForegroundColor())
                 setPadding(8, 16, 8, 16)
             })
             return
         }
 
-        grouped.forEach { (person, records) ->
-            val orig = records.sumOf { it.originalAmount }
-            val paid = records.sumOf { it.paidAmount }
-            val rem = records.sumOf { it.remainingAmount }
+        grouped.forEach { (person, personRecords) ->
+            val orig = personRecords.sumOf { it.originalAmount }
+            val paid = personRecords.sumOf { it.paidAmount }
+            val rem = personRecords.sumOf { it.remainingAmount }
+            val latestDate = personRecords.firstOrNull()?.dateText ?: ""
 
             val card = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundColor(cardColor)
-                setPadding(18, 14, 18, 14)
-                val lp = LinearLayout.LayoutParams(
+                setPadding(20, 16, 20, 16)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 16f
+                    setColor(Color.parseColor("#1E293B"))
+                    setStroke(2, borderColor)
+                }
+                layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 10 }
-                layoutParams = lp
+                ).apply { bottomMargin = 12 }
                 setOnClickListener {
                     selectedPerson = person
                     refresh()
@@ -215,19 +382,64 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             }
 
             card.addView(TextView(requireContext()).apply {
-                text = person
+                text = if (latestDate.isNotBlank()) "الاسم: $person ($latestDate)" else "الاسم: $person"
                 textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.WHITE)
             })
 
             card.addView(TextView(requireContext()).apply {
-                text =
-                    "الأصلي: ${repo.formatNumber(orig)} | المسدد: ${repo.formatNumber(paid)} | المتبقي: ${repo.formatNumber(rem)}"
-                textSize = 13f
+                text = "الأصلي: ${repo.formatNumber(orig)} | المسدد: ${repo.formatNumber(paid)} | المتبقي: ${repo.formatNumber(rem)}"
+                textSize = 13.5f
                 setTextColor(Color.parseColor("#E2E8F0"))
-                setPadding(0, 4, 0, 0)
+                setPadding(0, 6, 0, 12)
             })
+
+            val actionsRow = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+
+            val btnPay = Button(requireContext()).apply {
+                text = "تسجيل دفعة سداد"
+                textSize = 12.5f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#1E8E6E"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = 6
+                }
+                setOnClickListener {
+                    personRecords.firstOrNull()?.let { openPayInstallmentDialog(it) }
+                }
+            }
+
+            val btnEdit = Button(requireContext()).apply {
+                text = "تعديل"
+                textSize = 12.5f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#2563EB"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = 6
+                }
+                setOnClickListener {
+                    personRecords.firstOrNull()?.let { openAddOrEditDebtDialog(existing = it, defaultCategory = it.category) }
+                }
+            }
+
+            val btnDelete = Button(requireContext()).apply {
+                text = "حذف"
+                textSize = 12.5f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#B91C1C"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    confirmDeletePersonRecords(person, personRecords)
+                }
+            }
+
+            actionsRow.addView(btnPay)
+            actionsRow.addView(btnEdit)
+            actionsRow.addView(btnDelete)
+            card.addView(actionsRow)
 
             personsContainer.addView(card)
         }
@@ -237,12 +449,13 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
         tvDetailTitle.text = "كشف حساب: $person"
         detailTable.removeAllViews()
 
-        val accent = Color.parseColor(repo.getAccentColorHex())
+        val isLent = selectedCategory == "LENT"
+        val headerColor = if (isLent) Color.parseColor("#1E8E6E") else Color.parseColor("#C94A4A")
         val headers = listOf("الفئة", "الأصلي", "المسدد", "المتبقي", "التاريخ", "إجراء")
 
         val headerRow = TableRow(requireContext()).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(accent)
+            setBackgroundColor(headerColor)
         }
         headers.forEach { h -> headerRow.addView(makeCell(h, isHeader = true)) }
         detailTable.addView(headerRow)
@@ -261,14 +474,32 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             row.addView(makeCell(repo.formatNumber(rec.remainingAmount)))
             row.addView(makeCell(rec.dateText))
 
-            val btnPay = Button(requireContext()).apply {
+            val opsBox = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            opsBox.addView(Button(requireContext()).apply {
                 text = "تسديد"
-                textSize = 12f
+                textSize = 11.5f
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor("#1E8E6E"))
                 setOnClickListener { openPayInstallmentDialog(rec) }
-            }
-            row.addView(btnPay)
+            })
+            opsBox.addView(Button(requireContext()).apply {
+                text = "تعديل"
+                textSize = 11.5f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#2563EB"))
+                setOnClickListener { openAddOrEditDebtDialog(existing = rec, defaultCategory = rec.category) }
+            })
+            opsBox.addView(Button(requireContext()).apply {
+                text = "حذف"
+                textSize = 11.5f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#B91C1C"))
+                setOnClickListener { confirmDeleteSingleRecord(rec) }
+            })
+            row.addView(opsBox)
             detailTable.addView(row)
 
             val historyText = buildString {
@@ -289,16 +520,17 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                     setTextColor(Color.parseColor("#CBD5E1"))
                     setPadding(14, 10, 14, 12)
                 }
-                val lp = TableRow.LayoutParams(TableRow.LayoutParams.MATCH_PARENT, TableRow.LayoutParams.WRAP_CONTENT).apply {
-                    span = headers.size
-                }
+                val lp = TableRow.LayoutParams(
+                    TableRow.LayoutParams.MATCH_PARENT,
+                    TableRow.LayoutParams.WRAP_CONTENT
+                ).apply { span = headers.size }
                 noteRow.addView(noteTv, lp)
                 detailTable.addView(noteRow)
             }
         }
     }
 
-    private fun openAddDebtDialog() {
+    private fun openAddOrEditDebtDialog(existing: DebtRecord?, defaultCategory: String) {
         val ctx = requireContext()
         val layout = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -307,70 +539,70 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
 
         val etPerson = EditText(ctx).apply {
             hint = "اسم الشخص"
+            setText(existing?.personName ?: "")
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
         }
         val etAmount = EditText(ctx).apply {
             hint = "المبلغ الأصلي"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(if (existing != null) repo.formatNumber(existing.originalAmount) else "")
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
         }
         val etNote = EditText(ctx).apply {
             hint = "ملاحظة (اختياري)"
+            setText(existing?.note ?: "")
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
         }
-        val rgCat = RadioGroup(ctx).apply {
-            orientation = RadioGroup.HORIZONTAL
-        }
-        val rbLent = RadioButton(ctx).apply {
-            id = View.generateViewId()
-            text = "لنا"
-            isChecked = true
-            setTextColor(Color.WHITE)
-            buttonTintList = ColorStateList.valueOf(Color.WHITE)
-        }
-        val rbOwed = RadioButton(ctx).apply {
-            id = View.generateViewId()
-            text = "علينا"
-            setTextColor(Color.WHITE)
-            buttonTintList = ColorStateList.valueOf(Color.WHITE)
-        }
-        rgCat.addView(rbLent)
-        rgCat.addView(rbOwed)
 
         layout.addView(etPerson)
         layout.addView(etAmount)
         layout.addView(etNote)
-        layout.addView(rgCat)
 
         AlertDialog.Builder(ctx)
-            .setTitle("إضافة دين جديد")
+            .setTitle(if (existing == null) "إضافة شخص / سجل جديد" else "تعديل سجل (${existing.personName})")
             .setView(layout)
             .setPositiveButton("حفظ") { _, _ ->
                 val person = etPerson.text.toString().trim()
-                val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
+                val amount = etAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
                 if (person.isEmpty() || amount <= 0.0) {
                     Toast.makeText(ctx, "أدخل اسم الشخص ومبلغاً صحيحاً", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val note = etNote.text.toString().trim()
-                val category = if (rbOwed.isChecked) "OWED" else "LENT"
                 val stamp = repo.getCurrentSystemTimestamp()
-                val initialHistory = if (note.isNotEmpty()) "• إنشاء الدين ($stamp) — ملاحظة: $note" else "• إنشاء الدين ($stamp)"
 
-                val newRecord = DebtRecord(
-                    id = System.currentTimeMillis(),
-                    personName = person,
-                    category = category,
-                    originalAmount = amount,
-                    paidAmount = 0.0,
-                    dateText = repo.getTodayFormatted(),
-                    note = note,
-                    editHistory = initialHistory
-                )
-                repo.upsertDebt(newRecord)
+                val updatedRecord = if (existing == null) {
+                    val initialHistory = if (note.isNotEmpty()) {
+                        "• إنشاء الدين ($stamp) — ملاحظة: $note"
+                    } else {
+                        "• إنشاء الدين ($stamp)"
+                    }
+                    DebtRecord(
+                        id = System.currentTimeMillis(),
+                        personName = person,
+                        category = defaultCategory,
+                        originalAmount = amount,
+                        paidAmount = 0.0,
+                        dateText = repo.getTodayFormatted(),
+                        note = note,
+                        editHistory = initialHistory
+                    )
+                } else {
+                    val logLine = "• تعديل السجل ($stamp): [${existing.personName}: ${repo.formatNumber(existing.originalAmount)}] ← [$person: ${repo.formatNumber(amount)}]"
+                    val nextHistory = if (existing.editHistory.isBlank()) logLine else "${existing.editHistory}\n$logLine"
+                    existing.copy(
+                        personName = person,
+                        originalAmount = amount,
+                        note = note,
+                        editHistory = nextHistory
+                    )
+                }
+
+                repo.upsertDebt(updatedRecord)
+                if (selectedPerson != null) selectedPerson = person
                 refresh()
             }
             .setNegativeButton("إلغاء", null)
@@ -378,6 +610,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                 setOnShowListener {
                     getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
                     getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
+                    etPerson.requestFocus()
                 }
                 show()
             }
@@ -409,7 +642,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             .setTitle("تسديد دفعة — ${record.personName}")
             .setView(layout)
             .setPositiveButton("تأكيد السداد") { _, _ ->
-                val amount = etPaymentAmount.text.toString().toDoubleOrNull() ?: 0.0
+                val amount = etPaymentAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
                 if (amount <= 0.0) {
                     Toast.makeText(ctx, "أدخل مبلغاً صحيحاً", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
@@ -437,7 +670,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                     editHistory = updatedHistory
                 )
 
-               repo.upsertDebt(updatedRecord)
+                repo.upsertDebt(updatedRecord)
                 refresh()
                 Toast.makeText(ctx, "تم تسجيل الدفعة وتحديث السجل", Toast.LENGTH_SHORT).show()
             }
@@ -452,9 +685,53 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             }
     }
 
+    private fun confirmDeletePersonRecords(person: String, records: List<DebtRecord>) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("تأكيد الحذف")
+            .setMessage("هل تريد حذف سجل ($person)؟")
+            .setPositiveButton("حذف") { _, _ ->
+                records.forEach { repo.deleteDebt(it.id) }
+                if (selectedPerson == person) selectedPerson = null
+                refresh()
+                Toast.makeText(requireContext(), "تم حذف سجل $person", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("إلغاء", null)
+            .create().apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.parseColor("#FCA5A5"))
+                    getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
+                }
+                show()
+            }
+    }
+
+    private fun confirmDeleteSingleRecord(record: DebtRecord) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("تأكيد الحذف")
+            .setMessage("هل تريد حذف سجل (${record.personName})؟")
+            .setPositiveButton("حذف") { _, _ ->
+                repo.deleteDebt(record.id)
+                val remainingForPerson = repo.getAllDebts().none {
+                    it.personName == record.personName && it.category == record.category
+                }
+                if (remainingForPerson) selectedPerson = null
+                refresh()
+                Toast.makeText(requireContext(), "تم حذف السجل", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("إلغاء", null)
+            .create().apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.parseColor("#FCA5A5"))
+                    getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
+                }
+                show()
+            }
+    }
+
     private fun exportSelectedPersonExcel() {
         val person = selectedPerson ?: return
-        val records = repo.getAllDebts().filter { it.personName == person }
+        val cat = selectedCategory ?: return
+        val records = repo.getAllDebts().filter { it.personName == person && it.category == cat }
         try {
             val path = ExportHelper.exportDebtPersonXlsx(requireContext(), repo, person, records)
             Toast.makeText(requireContext(), "تم حفظ Excel: $path", Toast.LENGTH_LONG).show()
@@ -465,7 +742,8 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
 
     private fun exportSelectedPersonPdf() {
         val person = selectedPerson ?: return
-        val records = repo.getAllDebts().filter { it.personName == person }
+        val cat = selectedCategory ?: return
+        val records = repo.getAllDebts().filter { it.personName == person && it.category == cat }
         try {
             val path = ExportHelper.exportDebtPersonPdf(requireContext(), repo, person, records)
             Toast.makeText(requireContext(), "تم حفظ PDF: $path", Toast.LENGTH_LONG).show()
@@ -478,10 +756,10 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
         return TextView(requireContext()).apply {
             this.text = text
             setTextColor(Color.WHITE)
-            textSize = if (isHeader) 13f else 12.5f
+            textSize = if (isHeader) 12.5f else 12f
             if (isHeader) setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(8, 10, 8, 10)
+            setPadding(6, 10, 6, 10)
         }
     }
 
