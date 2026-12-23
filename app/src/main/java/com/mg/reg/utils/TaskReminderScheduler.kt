@@ -1,5 +1,6 @@
 package com.mg.reg.utils
 
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -139,19 +140,48 @@ object TaskReminderScheduler {
 
     fun launchSystemAlarm(context: Context, tx: Transaction): Boolean {
         val cal = Calendar.getInstance().apply { timeInMillis = taskTargetMillis(tx) }
-        val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
-            putExtra(AlarmClock.EXTRA_HOUR, cal.get(Calendar.HOUR_OF_DAY))
-            putExtra(AlarmClock.EXTRA_MINUTES, cal.get(Calendar.MINUTE))
-            putExtra(AlarmClock.EXTRA_MESSAGE, tx.opType.ifBlank { "مهمة Mg Reg" })
+        val hasExplicitTime = !tx.isAllDay && tx.startTime.contains(":")
+        val hour = if (hasExplicitTime) cal.get(Calendar.HOUR_OF_DAY) else 9
+        val minute = if (hasExplicitTime) cal.get(Calendar.MINUTE) else 0
+        val message = tx.opType.ifBlank { "مهمة Mg Reg" }
+
+        fun startSafely(intent: Intent): Boolean {
+            return try {
+                if (context !is Activity) {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        val setAlarmIntent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+            putExtra(AlarmClock.EXTRA_HOUR, hour)
+            putExtra(AlarmClock.EXTRA_MINUTES, minute)
+            putExtra(AlarmClock.EXTRA_MESSAGE, message)
             putExtra(AlarmClock.EXTRA_SKIP_UI, false)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return try {
-            context.startActivity(intent)
-            true
-        } catch (_: Exception) {
-            false
+        if (startSafely(setAlarmIntent)) return true
+
+        val showAlarmsIntent = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        if (startSafely(showAlarmsIntent)) return true
+
+        val knownClockPackages = listOf(
+            "com.google.android.deskclock",
+            "com.android.deskclock",
+            "com.sec.android.app.clockpackage",
+            "com.transsion.deskclock",
+            "com.miui.deskclock",
+            "com.coloros.alarmclock",
+            "com.huawei.deskclock"
+        )
+        for (pkg in knownClockPackages) {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg) ?: continue
+            if (startSafely(launchIntent)) return true
         }
+        return false
     }
 
     fun cancelForTask(context: Context, taskId: Long) {
@@ -180,3 +210,6 @@ object TaskReminderScheduler {
         val totalScheduled: Int get() = scheduledExact + scheduledInexact
     }
 }
+```[cite: 6]
+
+تذكّر أيضاً إضافة `<uses-permission android:name="com.android.alarm.permission.SET_ALARM" />` وكتلة `<queries>` الخاصة بـ `ACTION_SET_ALARM` و`ACTION_SHOW_ALARMS` في `AndroidManifest.xml` حتى لا يحجب النظام فتح تطبيق الساعة على أجهزة أندرويد الحديثة.
