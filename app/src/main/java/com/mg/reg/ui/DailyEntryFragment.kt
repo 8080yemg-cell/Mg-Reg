@@ -551,7 +551,9 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
                             Toast.LENGTH_SHORT
                         ).show()
                     }
-                } {
+                } 
+                
+                {
                     val launched = TaskReminderScheduler.launchSystemAlarm(requireContext(), tx)
                     if (!launched) {
                         Toast.makeText(
