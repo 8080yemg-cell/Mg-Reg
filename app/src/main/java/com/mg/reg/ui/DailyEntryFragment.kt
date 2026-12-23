@@ -358,34 +358,40 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
             }
         }
 
-        var selectedStartTime = existing?.startTime ?: ""
-        var selectedEndTime = existing?.endTime ?: ""
+       var selectedTime = existing?.startTime?.ifBlank { existing.endTime } ?: ""
 
-        fun pickTime(initial: String, onPicked: (String) -> Unit) {
-            val parts = initial.split(":")
-            val h = parts.getOrNull(0)?.toIntOrNull() ?: 9
-            val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
-            TimePickerDialog(requireContext(), { _, hourOfDay, minute ->
-                onPicked(String.format(Locale.US, "%02d:%02d", hourOfDay, minute))
-            }, h, m, true).show()
-        }
-
-        btnStartTime.setOnClickListener {
-            pickTime(selectedStartTime) { picked ->
-                selectedStartTime = picked
-                btnStartTime.text = "من: $picked"
+        val btnPickTime = Button(requireContext()).apply {
+            text = if (selectedTime.isNotBlank()) "ضبط الوقت: $selectedTime" else "ضبط الوقت"
+            setOnClickListener {
+                val parts = selectedTime.split(":")
+                val h = parts.getOrNull(0)?.toIntOrNull() ?: 9
+                val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                TimePickerDialog(requireContext(), { _, hourOfDay, minute ->
+                    selectedTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                    text = "ضبط الوقت: $selectedTime"
+                }, h, m, true).show()
             }
         }
 
-        btnEndTime.setOnClickListener {
-            pickTime(selectedEndTime) { picked ->
-                selectedEndTime = picked
-                btnEndTime.text = "إلى: $picked"
-            }
+        val cbSystemAlarm = CheckBox(requireContext()).apply {
+            text = "ضبط منبه حقيقي في تطبيق الساعة (اختياري)"
+            isChecked = false
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
         }
 
-        timeRow.addView(btnStartTime)
-        timeRow.addView(btnEndTime)
+        fun isSelectedToday(): Boolean {
+            val now = Calendar.getInstance()
+            return targetYear == now.get(Calendar.YEAR) &&
+                targetMonth == (now.get(Calendar.MONTH) + 1) &&
+                targetDay == now.get(Calendar.DAY_OF_MONTH)
+        }
+
+        fun syncSystemAlarmVisibility() {
+            val sameDay = isSelectedToday()
+            cbSystemAlarm.visibility = if (sameDay) View.VISIBLE else View.GONE
+            if (!sameDay) cbSystemAlarm.isChecked = false
+        }
 
         val btnDatePicker = Button(requireContext()).apply {
             text = "التاريخ: ${existing?.operationDate?.ifBlank { defaultDate } ?: defaultDate}"
@@ -395,6 +401,7 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
                     targetMonth = m + 1
                     targetDay = d
                     text = "التاريخ: ${repo.formatDateDMY(targetYear, targetMonth, targetDay)}"
+                    syncSystemAlarmVisibility()
                 }, targetYear, targetMonth - 1, targetDay).show()
             }
         }
@@ -414,7 +421,15 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
             }
         }
 
-        val btnAddReminder = Button(requireContext()).apply {
+        fun refreshRemindersText() {
+            tvReminders.text = if (reminderOffsets.isEmpty()) {
+                "التنبيهات: بدون تذكير"
+            } else {
+                "التنبيهات: ${formatRemindersSummary(reminderOffsets.distinct().joinToString(","))}"
+            }
+        }
+
+        val btnAddReminderPreset = Button(requireContext()).apply {
             text = "+ إضافة تذكير مخصص"
             setOnClickListener {
                 val labels = arrayOf(
@@ -430,7 +445,7 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
                         val v = values[which]
                         if (!reminderOffsets.contains(v)) {
                             reminderOffsets.add(v)
-                            tvReminders.text = "التنبيهات: ${formatRemindersSummary(reminderOffsets.joinToString(","))}"
+                            refreshRemindersText()
                         }
                     }
                     .setNegativeButton("إلغاء", null)
@@ -438,20 +453,47 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
             }
         }
 
-        val cbSystemAlarm = CheckBox(requireContext()).apply {
-            text = "ضبط منبه حقيقي في تطبيق الساعة (اختياري)"
-            isChecked = false
-            setTextColor(Color.WHITE)
-            buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+        val btnAddReminderCustom = Button(requireContext()).apply {
+            text = "+ إضافة تذكير مخصص (دقائق / مسح)"
+            setOnClickListener {
+                val etMinutes = EditText(requireContext()).apply {
+                    hint = "عدد الدقائق قبل المهمة (مثال: 10 أو 30)"
+                    inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                    setTextColor(Color.WHITE)
+                    setHintTextColor(Color.LTGRAY)
+                }
+                AlertDialog.Builder(requireContext())
+                    .setTitle("تذكير مخصص إضافي")
+                    .setView(etMinutes)
+                    .setPositiveButton("إضافة") { _, _ ->
+                        val mins = etMinutes.text.toString().trim().toIntOrNull()
+                        if (mins != null && mins >= 0) {
+                            if (!reminderOffsets.contains(mins)) {
+                                reminderOffsets.add(mins)
+                                refreshRemindersText()
+                            }
+                        } else {
+                            Toast.makeText(requireContext(), "أدخل رقماً صحيحاً", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .setNeutralButton("مسح الكل") { _, _ ->
+                        reminderOffsets.clear()
+                        refreshRemindersText()
+                    }
+                    .setNegativeButton("إلغاء", null)
+                    .show()
+            }
         }
 
+        syncSystemAlarmVisibility()
+
         dialogView.addView(etTitle)
-        dialogView.addView(timeRow)
+        dialogView.addView(btnPickTime)
         dialogView.addView(btnDatePicker)
         dialogView.addView(tvReminders)
-        dialogView.addView(btnAddReminder)
+        dialogView.addView(btnAddReminderPreset)
+        dialogView.addView(btnAddReminderCustom)
         dialogView.addView(cbSystemAlarm)
-
         if (existing != null && existing.editHistory.isNotBlank()) {
             dialogView.addView(TextView(requireContext()).apply {
                 text = "سجل التعديلات:\n${existing.editHistory}"
@@ -470,7 +512,7 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
                 val nowStamp = repo.getCurrentSystemTimestamp()
                 val finalDate = repo.formatDateDMY(targetYear, targetMonth, targetDay)
 
-                val hasTime = selectedStartTime.isNotBlank() || selectedEndTime.isNotBlank()
+               val hasTime = selectedTime.isNotBlank()
                 val offsetsCsv = reminderOffsets.distinct().joinToString(",")
 
                 val updatedHistory = if (existing != null) {
@@ -494,13 +536,22 @@ class DailyEntryFragment : Fragment(), HierarchicalBackHandler {
                     recordedAt = existing?.recordedAt ?: nowStamp,
                     editHistory = updatedHistory,
                     isAllDay = !hasTime,
-                    startTime = selectedStartTime,
-                    endTime = selectedEndTime,
+                    startTime = selectedTime,
+                    endTime = "",
                     reminderOffsetsMinutes = offsetsCsv
                 )
                 repo.upsertTransaction(tx)
                 TaskReminderScheduler.scheduleForTask(requireContext(), tx)
-                if (cbSystemAlarm.isChecked) {
+                if (cbSystemAlarm.isChecked && isSelectedToday()) {
+                    val launched = TaskReminderScheduler.launchSystemAlarm(requireContext(), tx)
+                    if (!launched) {
+                        Toast.makeText(
+                            requireContext(),
+                            "تعذر فتح تطبيق المنبه على هذا الجهاز",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } {
                     val launched = TaskReminderScheduler.launchSystemAlarm(requireContext(), tx)
                     if (!launched) {
                         Toast.makeText(
