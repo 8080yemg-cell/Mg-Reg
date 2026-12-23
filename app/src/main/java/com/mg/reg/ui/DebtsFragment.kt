@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TableLayout
 import android.widget.TableRow
@@ -291,9 +292,17 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
         detailContainer.addView(detailActions)
 
         detailTable = TableLayout(requireContext()).apply {
-            isStretchAllColumns = true
+            isStretchAllColumns = false
+            isShrinkAllColumns = false
         }
-        detailContainer.addView(detailTable)
+
+        val tableScroll = HorizontalScrollView(requireContext()).apply {
+            isFillViewport = true
+            isHorizontalScrollBarEnabled = true
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            addView(detailTable)
+        }
+        detailContainer.addView(tableScroll)
     }
 
     private fun refresh() {
@@ -451,6 +460,32 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
         }
     }
 
+    private fun makeCompactActionButton(
+        label: String,
+        bgColorHex: String,
+        marginEndPx: Int = 4,
+        onClick: () -> Unit
+    ): TextView {
+        return TextView(requireContext()).apply {
+            text = label
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 10f
+                setColor(Color.parseColor(bgColorHex))
+            }
+            setPadding(14, 10, 14, 10)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = marginEndPx }
+            setOnClickListener { onClick() }
+        }
+    }
+
     private fun renderPersonDetails(person: String, records: List<DebtRecord>) {
         tvDetailTitle.text = "كشف حساب: $person"
         detailTable.removeAllViews()
@@ -484,27 +519,14 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             val opsBox = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
+                setPadding(6, 6, 6, 6)
             }
-            opsBox.addView(Button(requireContext()).apply {
-                text = "تسديد"
-                textSize = 11.5f
-                setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#1E8E6E"))
-                setOnClickListener { openPayInstallmentDialog(rec) }
+            opsBox.addView(makeCompactActionButton("تسديد", "#1E8E6E") { openPayInstallmentDialog(rec) })
+            opsBox.addView(makeCompactActionButton("تعديل", "#2563EB") {
+                openAddOrEditDebtDialog(existing = rec, defaultCategory = rec.category)
             })
-            opsBox.addView(Button(requireContext()).apply {
-                text = "تعديل"
-                textSize = 11.5f
-                setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#2563EB"))
-                setOnClickListener { openAddOrEditDebtDialog(existing = rec, defaultCategory = rec.category) }
-            })
-            opsBox.addView(Button(requireContext()).apply {
-                text = "حذف"
-                textSize = 11.5f
-                setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#B91C1C"))
-                setOnClickListener { confirmDeleteSingleRecord(rec) }
+            opsBox.addView(makeCompactActionButton("حذف", "#B91C1C", marginEndPx = 0) {
+                confirmDeleteSingleRecord(rec)
             })
             row.addView(opsBox)
             detailTable.addView(row)
@@ -908,7 +930,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             textSize = if (isHeader) 12.5f else 12f
             if (isHeader) setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(6, 10, 6, 10)
+            setPadding(10, 10, 10, 10)
         }
     }
 
