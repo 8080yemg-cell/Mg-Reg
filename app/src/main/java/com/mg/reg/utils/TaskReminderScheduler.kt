@@ -210,6 +210,3 @@ object TaskReminderScheduler {
         val totalScheduled: Int get() = scheduledExact + scheduledInexact
     }
 }
-```[cite: 6]
-
-تذكّر أيضاً إضافة `<uses-permission android:name="com.android.alarm.permission.SET_ALARM" />` وكتلة `<queries>` الخاصة بـ `ACTION_SET_ALARM` و`ACTION_SHOW_ALARMS` في `AndroidManifest.xml` حتى لا يحجب النظام فتح تطبيق الساعة على أجهزة أندرويد الحديثة.
