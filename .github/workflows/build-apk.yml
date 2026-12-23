@@ -1,4 +1,4 @@
-name: Build Mg Reg APK
+name: Mg Reg 0.13.0.apk
 
 on:
   push:
