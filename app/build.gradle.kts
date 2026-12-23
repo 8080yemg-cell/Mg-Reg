@@ -8,11 +8,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mg.reg.v0100"
+        applicationId = "com.mg.reg"
         minSdk = 21
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.10.0"
+        versionCode = 130
+        versionName = "0.13.0"
     }
 
     signingConfigs {
