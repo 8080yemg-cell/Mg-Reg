@@ -1,7 +1,6 @@
 package com.mg.reg.ui
 
 import android.app.AlertDialog
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -104,7 +103,8 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             makePickerCard(
                 title = "ديون (أشخاص قمت بتديينهم)",
                 subtitle = "مبالغ مالية لك عند الآخرين",
-                bgColor = Color.parseColor("#1E8E6E")
+                bgColor = Color.parseColor("#1E8E6E"),
+                strokeColor = Color.parseColor("#6EE7B7")
             ).apply {
                 setOnClickListener {
                     selectedCategory = "LENT"
@@ -118,7 +118,8 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             makePickerCard(
                 title = "الالتزامات (أشخاص أنا مدين لهم)",
                 subtitle = "مبالغ مالية مستحقة عليك للآخرين",
-                bgColor = Color.parseColor("#C94A4A")
+                bgColor = Color.parseColor("#C94A4A"),
+                strokeColor = Color.parseColor("#FCA5A5")
             ).apply {
                 setOnClickListener {
                     selectedCategory = "OWED"
@@ -129,7 +130,12 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
         )
     }
 
-    private fun makePickerCard(title: String, subtitle: String, bgColor: Int): LinearLayout {
+    private fun makePickerCard(
+        title: String,
+        subtitle: String,
+        bgColor: Int,
+        strokeColor: Int
+    ): LinearLayout {
         return LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -138,7 +144,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 40f
                 setColor(bgColor)
-                setStroke(3, Color.parseColor("#A7F3D0"))
+                setStroke(3, strokeColor)
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -197,7 +203,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 48f
                 setColor(Color.parseColor("#1E8E6E"))
-                setStroke(2, Color.parseColor("#6EE7B7"))
+                setStroke(3, Color.parseColor("#6EE7B7"))
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -333,7 +339,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             sectionPickerContainer.visibility = View.GONE
             sectionListContainer.visibility = View.VISIBLE
             detailContainer.visibility = View.GONE
-            renderPersonsList(sectionRecords, sectionColor, borderColor)
+            renderPersonsList(sectionRecords, borderColor)
         } else {
             sectionPickerContainer.visibility = View.GONE
             sectionListContainer.visibility = View.GONE
@@ -343,7 +349,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
         }
     }
 
-    private fun renderPersonsList(records: List<DebtRecord>, accentColor: Int, borderColor: Int) {
+    private fun renderPersonsList(records: List<DebtRecord>, borderColor: Int) {
         personsContainer.removeAllViews()
         val grouped = records.groupBy { it.personName.trim().ifBlank { "بدون اسم" } }
 
@@ -369,7 +375,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = 16f
                     setColor(Color.parseColor("#1E293B"))
-                    setStroke(2, borderColor)
+                    setStroke(3, borderColor)
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -451,6 +457,7 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
 
         val isLent = selectedCategory == "LENT"
         val headerColor = if (isLent) Color.parseColor("#1E8E6E") else Color.parseColor("#C94A4A")
+        val borderColor = if (isLent) Color.parseColor("#6EE7B7") else Color.parseColor("#FCA5A5")
         val headers = listOf("الفئة", "الأصلي", "المسدد", "المتبقي", "التاريخ", "إجراء")
 
         val headerRow = TableRow(requireContext()).apply {
@@ -512,7 +519,10 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
             if (historyText.isNotBlank()) {
                 val noteRow = TableRow(requireContext()).apply {
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    setBackgroundColor(Color.parseColor("#1E293B"))
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#1E293B"))
+                        setStroke(2, borderColor)
+                    }
                 }
                 val noteTv = TextView(requireContext()).apply {
                     text = historyText
@@ -527,6 +537,24 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                 noteRow.addView(noteTv, lp)
                 detailTable.addView(noteRow)
             }
+
+            val btnEditHistory = Button(requireContext()).apply {
+                text = "تعديل الملاحظات وسجل السداد"
+                textSize = 12.5f
+                setTextColor(Color.WHITE)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 12f
+                    setColor(Color.parseColor("#334155"))
+                    setStroke(2, borderColor)
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = 4; bottomMargin = 12 }
+                setOnClickListener { openEditNoteAndHistoryDialog(rec) }
+            }
+            detailTable.addView(btnEditHistory)
         }
     }
 
@@ -680,6 +708,127 @@ class DebtsFragment : Fragment(), HierarchicalBackHandler {
                     getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
                     getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
                     etPaymentAmount.requestFocus()
+                }
+                show()
+            }
+    }
+
+    private fun sumPaymentsFromHistory(historyText: String): Double {
+        val regex = Regex("""سداد دفعة\s*\(([^)]+)\)""")
+        var total = 0.0
+        for (match in regex.findAll(historyText)) {
+            val rawNum = match.groupValues[1].replace(",", "").trim()
+            val v = rawNum.toDoubleOrNull()
+            if (v != null && v > 0.0) total += v
+        }
+        return total
+    }
+
+    private fun openEditNoteAndHistoryDialog(record: DebtRecord) {
+        val ctx = requireContext()
+        val layout = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(36, 20, 36, 8)
+        }
+
+        val etNote = EditText(ctx).apply {
+            hint = "الملاحظة العامة للسجل"
+            setText(record.note)
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+        }
+
+        val etHistory = EditText(ctx).apply {
+            hint = "سجل السداد والتعديلات (كل سطر يمثل قيداً)"
+            setText(record.editHistory)
+            minLines = 5
+            gravity = Gravity.TOP or Gravity.START
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+        }
+
+        val tvPaidPreview = TextView(ctx).apply {
+            text = "المبلغ المسدد الحالي: ${repo.formatNumber(record.paidAmount)}"
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor("#6EE7B7"))
+            setPadding(0, 10, 0, 6)
+        }
+
+        var recalculatedPaid: Double? = null
+
+        val btnRecalcPaid = Button(ctx).apply {
+            text = "إعادة حساب المسدد من السجل"
+            textSize = 12.5f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#1E8E6E"))
+            setOnClickListener {
+                val sum = sumPaymentsFromHistory(etHistory.text.toString())
+                recalculatedPaid = sum
+                tvPaidPreview.text = "المبلغ المسدد بعد الحساب: ${repo.formatNumber(sum)}"
+                Toast.makeText(ctx, "تم احتساب مجموع الدفعات: ${repo.formatNumber(sum)}", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        layout.addView(TextView(ctx).apply {
+            text = "الملاحظة:"
+            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = 13f
+        })
+        layout.addView(etNote)
+
+        layout.addView(TextView(ctx).apply {
+            text = "سجل السداد والتعديلات:"
+            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = 13f
+            setPadding(0, 12, 0, 0)
+        })
+        layout.addView(etHistory)
+        layout.addView(tvPaidPreview)
+        layout.addView(btnRecalcPaid)
+
+        AlertDialog.Builder(ctx)
+            .setTitle("تعديل الملاحظات وسجل السداد — ${record.personName}")
+            .setView(layout)
+            .setPositiveButton("حفظ") { _, _ ->
+                val newNote = etNote.text.toString().trim()
+                val rawHistory = etHistory.text.toString().trimEnd()
+                val stamp = repo.getCurrentSystemTimestamp()
+                val nextPaid = recalculatedPaid ?: record.paidAmount
+
+                val finalHistory = if (rawHistory != record.editHistory.trimEnd() || recalculatedPaid != null) {
+                    val auditLine = "• تعديل يدوي للسجل ($stamp) — المسدد: ${repo.formatNumber(nextPaid)}"
+                    if (rawHistory.isBlank()) auditLine else "$rawHistory\n$auditLine"
+                } else {
+                    rawHistory
+                }
+
+                val updated = record.copy(
+                    paidAmount = nextPaid,
+                    note = newNote,
+                    editHistory = finalHistory
+                )
+                repo.upsertDebt(updated)
+                refresh()
+                Toast.makeText(ctx, "تم تحديث الملاحظات وسجل السداد", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("مسح السجل") { _, _ ->
+                val stamp = repo.getCurrentSystemTimestamp()
+                val updated = record.copy(
+                    editHistory = "• تم مسح سجل السداد السابق ($stamp)"
+                )
+                repo.upsertDebt(updated)
+                refresh()
+                Toast.makeText(ctx, "تم مسح سجل السداد", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("إلغاء", null)
+            .create().apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
+                    getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.parseColor("#FCA5A5"))
+                    getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.WHITE)
+                    etNote.requestFocus()
                 }
                 show()
             }
