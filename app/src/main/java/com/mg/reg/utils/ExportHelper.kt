@@ -721,7 +721,9 @@ object ExportHelper {
         val file = File(dir, displayName)
         FileOutputStream(file).use { it.write(data) }
         return "Download/$displayName"
-    } catch (_: Exception) {
+    }
+    
+    catch (_: Exception) {
             val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
             if (!dir.exists()) dir.mkdirs()
             val file = File(dir, displayName)
