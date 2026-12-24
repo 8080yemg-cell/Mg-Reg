@@ -36,7 +36,7 @@ object ExportHelper {
         transactions: List<Transaction>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("تقرير المهام اليومية - Mg Reg 0.12.6", "", "", "", "", ""))
+        rows.add(listOf("تقرير المهام اليومية - Mg Reg 0.13.0", "", "", "", "", ""))
         rows.add(listOf("التاريخ", dateLabel, "عدد العمليات", transactions.size.toString(), "", ""))
         rows.add(listOf("", "", "", "", "", ""))
         rows.add(listOf("م", "اسم العملية", "المبلغ", "من", "إلى", "وقت التسجيل"))
@@ -57,7 +57,7 @@ object ExportHelper {
         rows.add(listOf("", "الإجمالي", repo.formatNumber(sum), "", "", ""))
 
         val xlsxBytes = buildXlsxBytes("Daily_Report", rows)
-        val safeName = "Mg_Reg_0.12.6_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.13.0_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -91,7 +91,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.6_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.13.0_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -103,7 +103,7 @@ object ExportHelper {
         expenses: List<BudgetExpense>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("تقرير المبلغ المخصص - Mg Reg 0.12.6", "", "", "", "", ""))
+        rows.add(listOf("تقرير المبلغ المخصص - Mg Reg 0.13.0", "", "", "", "", ""))
         rows.add(listOf("العنوان", fund.title, "التاريخ", fund.dateText, "", ""))
         rows.add(
             listOf(
@@ -132,7 +132,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Budget_Report", rows)
-        val safeName = "Mg_Reg_0.12.6_Budget_${fund.title.replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.13.0_Budget_${fund.title.replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -150,7 +150,7 @@ object ExportHelper {
         expenses: List<BudgetExpense>
     ): String {
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "فاتورة وتقرير المخصص: ${fund.title} - Mg Reg 0.12.6",
+            reportTitle = "فاتورة وتقرير المخصص: ${fund.title} - Mg Reg 0.13.0",
             summaryLines = listOf(
                 "التاريخ: ${fund.dateText}  |  المبلغ المخصص الأساسي: ${repo.formatNumber(fund.initialAmount)}",
                 "الرصيد المتبقي: ${repo.formatNumber(remaining)}  |  عدد العمليات: ${expenses.size}"
@@ -166,7 +166,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.6_Budget_${fund.title.replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.13.0_Budget_${fund.title.replace(" ", "_")}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -178,7 +178,7 @@ object ExportHelper {
         items: List<ShoppingItem>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("قائمة وفاتورة المشتريات - Mg Reg 0.12.6", "", "", "", ""))
+        rows.add(listOf("قائمة وفاتورة المشتريات - Mg Reg 0.13.0", "", "", "", ""))
         rows.add(listOf("اسم القائمة", list.title, "التاريخ", list.dateText, ""))
         rows.add(listOf("إجمالي المشتريات", repo.formatNumber(total), "عدد الأصناف", items.size.toString(), ""))
         rows.add(listOf("", "", "", "", ""))
@@ -195,7 +195,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Shopping_List", rows)
-        val safeName = "Mg_Reg_0.12.6_Shopping_${list.title.replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.13.0_Shopping_${list.title.replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -213,7 +213,7 @@ object ExportHelper {
         items: List<ShoppingItem>
     ): String {
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "قائمة وفاتورة المشتريات: ${list.title} - Mg Reg 0.12.6",
+            reportTitle = "قائمة وفاتورة المشتريات: ${list.title} - Mg Reg 0.13.0",
             summaryLines = listOf(
                 "التاريخ: ${list.dateText}  |  عدد الأصناف: ${items.size}",
                 "إجمالي المبلغ: ${repo.formatNumber(total)}"
@@ -228,7 +228,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.6_Shopping_${list.title.replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.13.0_Shopping_${list.title.replace(" ", "_")}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -240,7 +240,7 @@ object ExportHelper {
         entries: List<ExpenseEntry>
     ): String {
         val rows = mutableListOf<List<String>>()
-        rows.add(listOf("تقرير المصروفات - Mg Reg 0.12.6", "", "", "", ""))
+        rows.add(listOf("تقرير المصروفات - Mg Reg 0.13.0", "", "", "", ""))
         rows.add(listOf("البند", group.title, "إجمالي المصروفات", repo.formatNumber(total), ""))
         rows.add(listOf("", "", "", "", ""))
         rows.add(listOf("م", "العملية", "المبلغ", "التاريخ", "وقت التسجيل"))
@@ -256,7 +256,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Expenses_Report", rows)
-        val safeName = "Mg_Reg_0.12.6_Expenses_${group.title.replace(" ", "_")}.xlsx"
+        val safeName = "Mg_Reg_0.13.0_Expenses_${group.title.replace(" ", "_")}.xlsx"
         return saveToConfiguredDestination(
             context,
             repo,
@@ -274,7 +274,7 @@ object ExportHelper {
         entries: List<ExpenseEntry>
     ): String {
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "فاتورة وتقرير المصروفات: ${group.title} - Mg Reg 0.12.6",
+            reportTitle = "فاتورة وتقرير المصروفات: ${group.title} - Mg Reg 0.13.0",
             summaryLines = listOf(
                 "إجمالي المصروفات التراكمي: ${repo.formatNumber(total)}  |  عدد العمليات: ${entries.size}"
             ),
@@ -288,7 +288,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.12.6_Expenses_${group.title.replace(" ", "_")}.pdf"
+        val safeName = "Mg_Reg_0.13.0_Expenses_${group.title.replace(" ", "_")}.pdf"
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -714,13 +714,14 @@ object ExportHelper {
     }
 
     private fun savePublicDownloadFile(context: Context, displayName: String, data: ByteArray): String {
-        return try {
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            if (!dir.exists()) dir.mkdirs()
-            val file = File(dir, displayName)
-            FileOutputStream(file).use { it.write(data) }
-            "Download/$displayName"
-        } catch (_: Exception) {
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw IllegalStateException("تعذر الوصول إلى مجلد التنزيلات العام (Download)")
+        }
+        val file = File(dir, displayName)
+        FileOutputStream(file).use { it.write(data) }
+        return "Download/$displayName"
+    } catch (_: Exception) {
             val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
             if (!dir.exists()) dir.mkdirs()
             val file = File(dir, displayName)
