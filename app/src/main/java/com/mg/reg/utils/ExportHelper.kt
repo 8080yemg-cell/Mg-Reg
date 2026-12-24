@@ -713,10 +713,7 @@ object ExportHelper {
         }
     }
 
-  return savePublicDownloadFile(context, displayName, data)
-    }
-
-    private fun savePublicDownloadFile(
+ private fun savePublicDownloadFile(
         context: Context,
         displayName: String,
         data: ByteArray
