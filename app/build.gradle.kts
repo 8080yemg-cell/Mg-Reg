@@ -34,9 +34,9 @@ android {
             create("release") {
                 storeFile = keystoreFile
                 // عدّل القيم الثلاث التالية لتطابق المفتاح الموجود داخل KEYSTORE_BASE64
-                storePassword = "YOUR_KEYSTORE_PASSWORD"
-                keyAlias = "YOUR_KEY_ALIAS"
-                keyPassword = "YOUR_KEY_PASSWORD"
+                storePassword = "@123456789@#"
+                keyAlias = "alias"
+                keyPassword = "@123456789#@"
             }
         }
     }
