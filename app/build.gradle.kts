@@ -16,7 +16,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    
+
     packaging {
         resources {
             excludes += setOf(
@@ -27,16 +27,16 @@ android {
         }
     }
 
-    val keystorePath = System.getenv("KEYSTORE_PATH") ?: "release-keystore.jks"
-    val keystoreFile = file(keystorePath)
+    val keystoreFile = file("release-keystore.jks")
 
     signingConfigs {
         if (keystoreFile.exists()) {
             create("release") {
                 storeFile = keystoreFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
-                keyAlias = System.getenv("KEY_ALIAS") ?: ""
-                keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+                // عدّل القيم الثلاث التالية لتطابق المفتاح الموجود داخل KEYSTORE_BASE64
+                storePassword = "YOUR_KEYSTORE_PASSWORD"
+                keyAlias = "YOUR_KEY_ALIAS"
+                keyPassword = "YOUR_KEY_PASSWORD"
             }
         }
     }
@@ -69,12 +69,6 @@ android {
 
     buildFeatures {
         viewBinding = true
-    }
-
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
     }
 }
 
