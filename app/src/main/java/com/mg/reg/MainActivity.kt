@@ -542,7 +542,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle("النسخ الاحتياطي المحلي للسجلات")
             .setItems(options) { _, which ->
                 val json = repo.exportFullBackupJson()
-                val fileName = "MG_Reg_0.12.0_Backup_${System.currentTimeMillis()}.json"
+                val fileName = "MG_Reg_0.13.0_Backup_${System.currentTimeMillis()}.json"
                 when (which) {
                     0 -> {
                         val path = ExportHelper.saveBackupToDownloads(this, fileName, json)
@@ -618,7 +618,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showAboutDialog() {
         val fullText =
-            "تطبيق Mg Reg لإدارة الحسابات اليومية والمبالغ المخصصة والمشتريات والمصروفات والديون.\n\nرقم الإصدار: 0.12.6\nالمطور: MagedAlfaqih"
+            "تطبيق Mg Reg لإدارة الحسابات اليومية والمبالغ المخصصة والمشتريات والمصروفات والديون.\n\nرقم الإصدار: 0.13.0\nالمطور: MagedAlfaqih"
         val spannable = SpannableString(fullText)
         val laurenFace = loadLaurenTypeface()
         applyLaurenSpan(spannable, "Mg Reg", laurenFace)
