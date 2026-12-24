@@ -713,22 +713,22 @@ object ExportHelper {
         }
     }
 
-    private fun savePublicDownloadFile(context: Context, displayName: String, data: ByteArray): String {
+   return savePublicDownloadFile(context, displayName, data)
+    }
+
+    private fun savePublicDownloadFile(
+        context: Context,
+        displayName: String,
+        data: ByteArray
+    ): String {
         val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         if (!dir.exists() && !dir.mkdirs()) {
             throw IllegalStateException("تعذر الوصول إلى مجلد التنزيلات العام (Download)")
         }
-        val file = File(dir, displayName)
-        FileOutputStream(file).use { it.write(data) }
-        return "Download/$displayName"
-    }
-    
-    catch (_: Exception) {
-            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
-            if (!dir.exists()) dir.mkdirs()
-            val file = File(dir, displayName)
-            FileOutputStream(file).use { it.write(data) }
-            file.absolutePath
+        val outFile = File(dir, displayName)
+        FileOutputStream(outFile).use { stream ->
+            stream.write(data)
         }
+        return "Download/$displayName"
     }
 }
