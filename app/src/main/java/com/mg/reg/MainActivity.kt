@@ -78,7 +78,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-   private val restorePickerLauncher =
+    private val restorePickerLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
                 try {
@@ -542,7 +542,11 @@ class MainActivity : AppCompatActivity() {
             .setTitle("النسخ الاحتياطي المحلي للسجلات")
             .setItems(options) { _, which ->
                 val json = repo.exportFullBackupJson()
-                val fileName = "MG_Reg_0.13.0_Backup_${System.currentTimeMillis()}.json"
+                val fileName = ExportHelper.buildCleanFileName(
+                    prefix = "Backup",
+                    extension = "json",
+                    includeTime = true
+                )
                 when (which) {
                     0 -> {
                         val path = ExportHelper.saveBackupToDownloads(this, fileName, json)
