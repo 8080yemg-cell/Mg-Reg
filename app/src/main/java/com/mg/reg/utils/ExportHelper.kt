@@ -24,10 +24,101 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object ExportHelper {
+
+    private fun sanitizeFileToken(raw: String): String {
+        val cleaned = raw
+            .replace("‏", "")
+            .replace("‎", "")
+            .replace(Regex("""[\\/:*?"<>|]+"""), " ")
+            .replace(Regex("""\s+"""), "_")
+            .trim('_')
+        return cleaned.take(32).ifBlank { "item" }
+    }
+
+    fun buildCleanFileName(
+        prefix: String,
+        extension: String,
+        tag: String? = null,
+        includeTime: Boolean = false
+    ): String {
+        val pattern = if (includeTime) "yyyy-MM-dd_HH-mm" else "yyyy-MM-dd"
+        val stamp = SimpleDateFormat(pattern, Locale.US).format(Date())
+        val safePrefix = sanitizeFileToken(prefix)
+        val safeExt = extension.trim().removePrefix(".").lowercase(Locale.US)
+        val cleanTag = tag?.trim()?.takeIf { it.isNotBlank() }?.let { sanitizeFileToken(it) }
+        return if (cleanTag != null) {
+            "MG_${safePrefix}_${cleanTag}_${stamp}.$safeExt"
+        } else {
+            "MG_${safePrefix}_${stamp}.$safeExt"
+        }
+    }
+
+    private fun splitNameAndExt(displayName: String): Pair<String, String> {
+        val dot = displayName.lastIndexOf('.')
+        return if (dot > 0) displayName.substring(0, dot) to displayName.substring(dot) else displayName to ""
+    }
+
+    private fun resolveUniqueMediaStoreName(
+        context: Context,
+        displayName: String
+    ): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return displayName
+        val (base, ext) = splitNameAndExt(displayName)
+        val resolver = context.contentResolver
+        val projection = arrayOf(MediaStore.MediaColumns.DISPLAY_NAME)
+        val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?"
+        val existing = mutableSetOf<String>()
+        resolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            arrayOf("%${Environment.DIRECTORY_DOWNLOADS}%", "$base%$ext"),
+            null
+        )?.use { cursor ->
+            val nameCol = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+            while (cursor.moveToNext()) {
+                if (nameCol >= 0) {
+                    cursor.getString(nameCol)?.let { existing.add(it) }
+                }
+            }
+        }
+        if (displayName !in existing) return displayName
+        var counter = 2
+        while ("${base}_$counter$ext" in existing) counter++
+        return "${base}_$counter$ext"
+    }
+
+    private fun resolveUniqueFile(dir: File, displayName: String): File {
+        val initial = File(dir, displayName)
+        if (!initial.exists()) return initial
+        val (base, ext) = splitNameAndExt(displayName)
+        var counter = 2
+        var candidate = File(dir, "${base}_$counter$ext")
+        while (candidate.exists()) {
+            counter++
+            candidate = File(dir, "${base}_$counter$ext")
+        }
+        return candidate
+    }
+
+    private fun resolveUniqueDocumentName(pickedDir: DocumentFile, displayName: String): String {
+        if (pickedDir.findFile(displayName) == null) return displayName
+        val (base, ext) = splitNameAndExt(displayName)
+        var counter = 2
+        var candidate = "${base}_$counter$ext"
+        while (pickedDir.findFile(candidate) != null) {
+            counter++
+            candidate = "${base}_$counter$ext"
+        }
+        return candidate
+    }
 
     fun exportDailyXlsx(
         context: Context,
@@ -57,7 +148,7 @@ object ExportHelper {
         rows.add(listOf("", "الإجمالي", repo.formatNumber(sum), "", "", ""))
 
         val xlsxBytes = buildXlsxBytes("Daily_Report", rows)
-        val safeName = "Mg_Reg_0.13.0_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.xlsx"
+        val safeName = buildCleanFileName("Daily", "xlsx", dateLabel)
         return saveToConfiguredDestination(
             context,
             repo,
@@ -76,7 +167,7 @@ object ExportHelper {
         var sum = 0.0
         transactions.forEach { sum += it.amount }
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "فاتورة وتقرير المهام اليومية - Mg Reg 0.12.6",
+            reportTitle = "فاتورة وتقرير المهام اليومية - Mg Reg 0.13.0",
             summaryLines = listOf(
                 "تاريخ التقرير: $dateLabel",
                 "إجمالي العمليات: ${repo.formatNumber(sum)}  |  عدد العمليات: ${transactions.size}"
@@ -91,7 +182,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.13.0_Daily_${dateLabel.replace(" / ", "-").replace(" ", "_")}.pdf"
+        val safeName = buildCleanFileName("Daily", "pdf", dateLabel)
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -132,7 +223,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Budget_Report", rows)
-        val safeName = "Mg_Reg_0.13.0_Budget_${fund.title.replace(" ", "_")}.xlsx"
+        val safeName = buildCleanFileName("Budget", "xlsx", fund.title)
         return saveToConfiguredDestination(
             context,
             repo,
@@ -166,7 +257,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.13.0_Budget_${fund.title.replace(" ", "_")}.pdf"
+        val safeName = buildCleanFileName("Budget", "pdf", fund.title)
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -195,7 +286,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Shopping_List", rows)
-        val safeName = "Mg_Reg_0.13.0_Shopping_${list.title.replace(" ", "_")}.xlsx"
+        val safeName = buildCleanFileName("Shopping", "xlsx", list.title)
         return saveToConfiguredDestination(
             context,
             repo,
@@ -228,7 +319,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.13.0_Shopping_${list.title.replace(" ", "_")}.pdf"
+        val safeName = buildCleanFileName("Shopping", "pdf", list.title)
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -256,7 +347,7 @@ object ExportHelper {
             )
         }
         val xlsxBytes = buildXlsxBytes("Expenses_Report", rows)
-        val safeName = "Mg_Reg_0.13.0_Expenses_${group.title.replace(" ", "_")}.xlsx"
+        val safeName = buildCleanFileName("Expenses", "xlsx", group.title)
         return saveToConfiguredDestination(
             context,
             repo,
@@ -288,7 +379,7 @@ object ExportHelper {
                 )
             }
         )
-        val safeName = "Mg_Reg_0.13.0_Expenses_${group.title.replace(" ", "_")}.pdf"
+        val safeName = buildCleanFileName("Expenses", "pdf", group.title)
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -333,8 +424,8 @@ object ExportHelper {
             )
         }
 
-        val bytes = buildXlsxBytes("Debts_$personName", rows)
-        val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.xlsx"
+        val bytes = buildXlsxBytes("Debts_${sanitizeFileToken(personName)}", rows)
+        val safeName = buildCleanFileName("Debt", "xlsx", personName)
         return saveToConfiguredDestination(
             context,
             repo,
@@ -364,7 +455,7 @@ object ExportHelper {
         }
 
         val pdfBytes = buildArabicReportPdf(
-            reportTitle = "كشف حساب وسجل سداد: $personName - Mg Reg",
+            reportTitle = "كشف حساب وسجل سداد: $personName - Mg Reg 0.13.0",
             summaryLines = summaryLines,
             tableHeaders = listOf("الفئة", "المبلغ", "المتبقي", "التاريخ"),
             tableRows = records.map { r ->
@@ -378,7 +469,7 @@ object ExportHelper {
             }
         )
 
-        val safeName = "Mg_Reg_Debt_${personName.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
+        val safeName = buildCleanFileName("Debt", "pdf", personName)
         return saveToConfiguredDestination(context, repo, safeName, "application/pdf", pdfBytes)
     }
 
@@ -640,12 +731,13 @@ object ExportHelper {
                 val treeUri = Uri.parse(customTree)
                 val pickedDir = DocumentFile.fromTreeUri(context, treeUri)
                 if (pickedDir != null && pickedDir.canWrite()) {
-                    val newFile = pickedDir.createFile(mimeType, displayName)
+                    val uniqueName = resolveUniqueDocumentName(pickedDir, displayName)
+                    val newFile = pickedDir.createFile(mimeType, uniqueName)
                     if (newFile != null) {
                         context.contentResolver.openOutputStream(newFile.uri)?.use { out ->
                             out.write(data)
                         }
-                        return "المجلد المخصص/$displayName"
+                        return "المجلد المخصص/$uniqueName"
                     }
                 }
             } catch (_: Exception) {
@@ -664,12 +756,14 @@ object ExportHelper {
         return try {
             val treeUri = Uri.parse(treeUriString)
             val pickedDir = DocumentFile.fromTreeUri(context, treeUri) ?: return null
-            val newFile = pickedDir.createFile("application/json", fileName) ?: return null
+            if (!pickedDir.canWrite()) return null
+            val uniqueName = resolveUniqueDocumentName(pickedDir, fileName)
+            val newFile = pickedDir.createFile("application/json", uniqueName) ?: return null
             context.contentResolver.openOutputStream(newFile.uri)?.use { out ->
                 out.write(jsonText.toByteArray(Charsets.UTF_8))
             }
             newFile.uri.toString()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -686,8 +780,9 @@ object ExportHelper {
     ): String {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val uniqueName = resolveUniqueMediaStoreName(context, displayName)
                 val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+                    put(MediaStore.Downloads.DISPLAY_NAME, uniqueName)
                     put(MediaStore.Downloads.MIME_TYPE, mimeType)
                     put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                     put(MediaStore.Downloads.IS_PENDING, 1)
@@ -701,9 +796,9 @@ object ExportHelper {
                     values.clear()
                     values.put(MediaStore.Downloads.IS_PENDING, 0)
                     resolver.update(uri, values, null, null)
-                    "Download/$displayName"
+                    "Download/$uniqueName"
                 } else {
-                    savePublicDownloadFile(context, displayName, data)
+                    savePublicDownloadFile(context, uniqueName, data)
                 }
             } else {
                 savePublicDownloadFile(context, displayName, data)
@@ -713,7 +808,7 @@ object ExportHelper {
         }
     }
 
- private fun savePublicDownloadFile(
+    private fun savePublicDownloadFile(
         context: Context,
         displayName: String,
         data: ByteArray
@@ -722,10 +817,10 @@ object ExportHelper {
         if (!dir.exists() && !dir.mkdirs()) {
             throw IllegalStateException("تعذر الوصول إلى مجلد التنزيلات العام (Download)")
         }
-        val outFile = File(dir, displayName)
-        FileOutputStream(outFile).use { stream ->
+        val outFile = resolveUniqueFile(dir, displayName)
+        FileOutputStream(outFile, false).use { stream ->
             stream.write(data)
         }
-        return "Download/$displayName"
+        return "Download/${outFile.name}"
     }
 }
