@@ -43,9 +43,9 @@ jobs:
           cp "$APK_PATH" "dist/Mg-Reg-0.13.0-debug.apk"
           ls -lh dist/
 
-          - name: Print Debug APK SHA-1
+      - name: Print Debug APK SHA-1
         run: |
-          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          APK_PATH="dist/Mg-Reg-0.13.0-debug.apk"
           echo "APK: $APK_PATH"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$BUILD_TOOLS" ] && [ -x "$BUILD_TOOLS/apksigner" ]; then
