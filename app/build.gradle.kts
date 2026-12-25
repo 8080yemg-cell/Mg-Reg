@@ -33,7 +33,6 @@ android {
         if (keystoreFile.exists()) {
             create("release") {
                 storeFile = keystoreFile
-                // عدّل القيم الثلاث التالية لتطابق المفتاح الموجود داخل KEYSTORE_BASE64
                 storePassword = "@123456789@#"
                 keyAlias = "alias"
                 keyPassword = "@123456789#@"
